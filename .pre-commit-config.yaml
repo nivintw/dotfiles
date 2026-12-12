@@ -83,7 +83,7 @@ repos:
         exclude: '^home/\.config/zsh/|^home/\.zshenv$'
 
   - repo: https://github.com/maxwinterstein/shfmt-py
-    rev: v4.2.0
+    rev: v4.3.0
     hooks:
       - id: shfmt
         name: "🐚 shell · Format shell scripts with shfmt"
@@ -227,7 +227,7 @@ repos:
 
   # -------------------------------- 📝 Markdown ------------------------------------- #
   - repo: https://github.com/rvben/rumdl-pre-commit
-    rev: v0.3.11
+    rev: v0.4.1
     hooks:
       - id: rumdl
         name: "📝 markdown · Lint/format with rumdl"
@@ -236,7 +236,7 @@ repos:
   # ----------------------------- ⚙️ Environment Management -------------------------- #
   # Keep uv.lock in sync with pyproject.toml so CI's `uv sync` never drifts.
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.13.13
+    rev: 0.13.14
     hooks:
       - id: uv-lock
         name: "⚙️ uv · Keep uv.lock in sync with pyproject.toml"
