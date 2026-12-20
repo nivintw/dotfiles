@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
 [`install.sh`](install.sh) automates the whole machine — Homebrew, fish, casks,
 fonts, symlinks, plugins, MCP servers, macOS defaults, and the Dock. The full
 step-by-step flow lives in the docs, so it stays in one place:
-**[getting started →](https://nivintw.github.io/dotfiles/getting-started.html)**.
+**[getting started →](https://nivintw.github.io/dotfiles/getting-started/)**.
 
 This file is only the short list of things **no script can do for you** — the GUI
 logins and one-time toggles. Work through them after the bootstrap finishes.

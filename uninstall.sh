@@ -386,9 +386,7 @@ tier4_report() {
   local bak found=0
   for bak in "$HOME/Library/Application Support/Code/User/settings.json".pre-stow.bak* \
     "$HOME/.config/atuin/config.toml".pre-stow.bak* \
-    "$HOME/.config/mise/config.toml".pre-stow.bak* \
     "$HOME/.config/topgrade.toml".pre-stow.bak* \
-    "$HOME/.gemini/config/hooks.json".pre-stow.bak* \
     "$HOME/.gitconfig".pre-stow.bak*; do
     [ -e "$bak" ] || continue
     rec_left "backup of your pre-install file: $bak"
@@ -463,8 +461,10 @@ main() {
   [ "$DRY_RUN" = 1 ] && ui_detail "dry run: previewing only"
   proceed_gate
 
-  tier1_unstow
+  # Remove MCP registrations BEFORE unstowing so mise's jq shim still resolves
+  # ~/.config/mise/config.toml when enumerating servers in a shims-only shell.
   tier1_mcp
+  tier1_unstow
   tier1_iterm2
   tier2_tpm
   tier2_uv_tools

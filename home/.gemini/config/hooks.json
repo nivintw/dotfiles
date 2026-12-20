@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f \"$HOME/.agents/hooks/guard_edits.py\" ] || PATH=\"$HOME/.local/bin:$PATH\" uv run --quiet --script \"$HOME/.agents/hooks/guard_edits.py\""
+            "command": "[ ! -f \"$HOME/.agents/hooks/guard_edits.py\" ] || PATH=\"$HOME/.local/bin:$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:$PATH\" uv run --quiet --script \"$HOME/.agents/hooks/guard_edits.py\" || exit 1"
           }
         ]
       }

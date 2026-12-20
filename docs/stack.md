@@ -3,7 +3,7 @@
 The headline tools, by role — the shell, terminal, package managers, editor, and
 AI tooling this repo provisions, plus the few behavior notes worth knowing. The full
 list lives in the [`Brewfile`](https://github.com/nivintw/dotfiles/blob/main/Brewfile),
-[`home/.config/mise/config.toml`](https://github.com/nivintw/dotfiles/blob/main/home/.config/mise/config.toml),
+`home/.config/mise/config.toml`,
 and [`uv_tools.txt`](https://github.com/nivintw/dotfiles/blob/main/uv_tools.txt).
 
 ## Shell
@@ -80,10 +80,11 @@ Version-pinned runtimes (`node`), standalone single-binary CLIs (`atuin`, `bat`,
 `difftastic`, `fd`, `gh`, `gitleaks`, `glow`, `hadolint`, `hawkeye`, `hyperfine`, `jq`,
 `k9s`, `lazydocker`, `osv-scanner`, `prek`, `ripgrep`, `sd`, `shellcheck`, `starship`,
 `step`, `taplo`, `tflint`, `trivy`, `typos`, `zoxide`, `agg`), and per-directory
-environment activation (`python.uv_venv_auto = "source"` replaces `direnv` across every
-`uv` repo). Configured in `home/.config/mise/config.toml` and kept current by Renovate;
-interactive shells activate live hooks while non-interactive shells, IDEs, and AI hooks
-resolve stable binaries through `~/.local/share/mise/shims`.
+environment activation (`python.uv_venv_auto = "source"` replaces `direnv` once a repo
+or workspace is trusted via `mise trust /path/to/repo`). Configured in
+`home/.config/mise/config.toml` and kept current by Renovate; interactive shells activate
+live hooks while non-interactive shells, IDEs, and AI hooks resolve stable binaries
+through `~/.local/share/mise/shims`.
 
 ### :material-flash: [uv](https://docs.astral.sh/uv/)
 

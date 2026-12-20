@@ -31,11 +31,15 @@ def mise_shims_dir() -> Path:
 
 
 def _ensure_mise_shims_on_path() -> None:
-    """Prepend mise's shims directory to ``os.environ['PATH']`` if not already present."""
+    """Prepend mise's shims directory to index 0 of ``os.environ['PATH']``.
+
+    Removes any existing later occurrence first so re-running ``install.sh`` from an already
+    activated mise shell (where versioned install dirs sit ahead of shims) still resolves
+    ``which("rg")`` to the stable shim path.
+    """
     shims = str(mise_shims_dir())
-    parts = os.environ.get("PATH", "").split(os.pathsep)
-    if shims not in parts:
-        os.environ["PATH"] = f"{shims}{os.pathsep}{os.environ.get('PATH', '')}".rstrip(os.pathsep)
+    rest = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p and p != shims]
+    os.environ["PATH"] = os.pathsep.join([shims, *rest])
 
 
 def install_mise_tools(ctx: InstallContext) -> None:
