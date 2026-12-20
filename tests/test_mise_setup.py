@@ -94,3 +94,21 @@ def test_install_mise_tools_warns_on_failure_and_exposes_shims(
 
     assert any("mise install failed" in w for w in ctx.ui.warnings)
     assert os.environ["PATH"].startswith(str(tmp_path / "xdg" / "mise" / "shims"))
+
+
+def test_ensure_mise_shims_reprepends_ahead_of_versioned_installs(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """An existing shims entry later in PATH (e.g. activated mise shell) moves to index 0."""
+    shims = str(tmp_path / ".local" / "share" / "mise" / "shims")
+    versioned = str(tmp_path / ".local" / "share" / "mise" / "installs" / "ripgrep" / "16.0.0")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    monkeypatch.setenv("PATH", f"{versioned}{os.pathsep}{shims}{os.pathsep}/usr/bin")
+
+    mise_setup._ensure_mise_shims_on_path()
+
+    parts = os.environ["PATH"].split(os.pathsep)
+    assert parts[0] == shims
+    assert parts.count(shims) == 1

@@ -150,3 +150,25 @@ def test_ripgrep_overlay_addition_warns_and_empty_when_rg_absent(
 
     assert vscode_setup._ripgrep_overlay_addition(ctx) == {}
     assert "rg not found on PATH" in out.getvalue()
+
+
+def test_vscode_settings_migrates_stale_homebrew_rg_to_mise_shim(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """A stale auto-seeded Homebrew rg path that no longer exists migrates to the mise shim."""
+    _setup(monkeypatch, tmp_path, baseline={"editor.fontSize": 13})
+    shim = str(tmp_path / "home" / ".local" / "share" / "mise" / "shims" / "rg")
+    monkeypatch.setattr(commands, "which", _which_rg(shim))
+    # Point _LEGACY_BREW_RG_PATHS at a guaranteed-absent path in tmp_path.
+    stale_brew = str(tmp_path / "gone-homebrew-rg")
+    monkeypatch.setattr(vscode_setup, "_LEGACY_BREW_RG_PATHS", frozenset({stale_brew}))
+    overlay_path = _overlay_path(tmp_path)
+    overlay_path.parent.mkdir(parents=True, exist_ok=True)
+    overlay_path.write_text(json.dumps({_RIPGREP_KEY: stale_brew}), encoding="utf-8")
+    ctx, _out = _ctx()
+
+    vscode_setup.write_vscode_settings(ctx)
+
+    assert json.loads(overlay_path.read_text())[_RIPGREP_KEY] == shim
+    assert json.loads(_output_path(tmp_path).read_text())[_RIPGREP_KEY] == shim

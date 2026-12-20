@@ -133,8 +133,10 @@ def _reconstruct_antigravity(event: dict[str, object], file: Path) -> str | None
 def _apply_claude_edit(text: str, entry: dict[str, object]) -> str:
     old = entry.get("old_string")
     new = entry.get("new_string")
-    if not isinstance(old, str) or not old or not isinstance(new, str):
+    if not isinstance(old, str) or not isinstance(new, str):
         return text
+    if not old:
+        return text or new
     if entry.get("replace_all"):
         return text.replace(old, new)
     return text.replace(old, new, 1)
@@ -165,12 +167,15 @@ def resulting_content(event: dict[str, object], harness: str, file: Path) -> str
     return _reconstruct_claude(event, file)
 
 
-def _check_managed_files(relative: Path) -> tuple[str, str] | None:
+def _check_managed_files(root: Path, relative: Path) -> tuple[str, str] | None:
     parts = [part.lower() for part in relative.parts]
     if (len(parts) == 1 and parts[0] in MANAGED_ROOT_FILES) or (
         parts and parts[0] in MANAGED_ROOT_DIRS
     ):
         key = parts[0]
+        # Only block CHANGELOG.md when release-please actually owns versioning in this repo.
+        if key == "changelog.md" and _release_please_paths(root)[0] is None:
+            return None
         msg = (
             f"Blocked: {relative} is owned by {_MANAGED_OWNERS[key]}, not hand-edited. "
             "Update it through its owning tool instead."
@@ -210,8 +215,9 @@ def _extract_extra_paths(root: Path, pkg_root: Path, extras: object) -> set[Path
     return found
 
 
-def _version_carriers(root: Path, manifest: Path, config: Path | None) -> set[Path]:
-    carriers = {manifest.resolve()}
+def _version_carriers(root: Path, manifest: Path, config: Path | None) -> dict[Path, str | None]:
+    """Map each version-carrying file to its owning package key (``None`` for the manifest)."""
+    carriers: dict[Path, str | None] = {manifest.resolve(): None}
     if config is None:
         return carriers
     try:
@@ -223,10 +229,12 @@ def _version_carriers(root: Path, manifest: Path, config: Path | None) -> set[Pa
     except json.JSONDecodeError:
         return carriers
     cfg = _as_dict(raw)
-    carriers |= _extract_extra_paths(root, root, cfg.get("extra-files"))
+    for path in _extract_extra_paths(root, root, cfg.get("extra-files")):
+        carriers[path] = "."
     for pkg_key, pkg in _as_dict(cfg.get("packages")).items():
         pkg_root = root if pkg_key == "." else root / pkg_key
-        carriers |= _extract_extra_paths(root, pkg_root, _as_dict(pkg).get("extra-files"))
+        for path in _extract_extra_paths(root, pkg_root, _as_dict(pkg).get("extra-files")):
+            carriers[path] = pkg_key
     return carriers
 
 
@@ -284,18 +292,39 @@ def _check_manifest_edit(manifest: Path, content: str) -> tuple[str, str]:
     return ("deny", msg)
 
 
-def _check_carrier_version(manifest: Path, file: Path, content: str) -> tuple[str, str] | None:
+def _resolve_canonical(current: dict[str, object] | None, pkg_key: str | None) -> str | None:
+    if current is None:
+        return None
+    if pkg_key is not None and isinstance(current.get(pkg_key), str):
+        return str(current[pkg_key])
+    return _manifest_version(current)
+
+
+def _check_carrier_version(
+    manifest: Path,
+    file: Path,
+    content: str,
+    pkg_key: str | None,
+) -> tuple[str, str] | None:
     current, err = _load_manifest(manifest)
     if err is not None:
         return ("warn_allow", err)
-    canonical = _manifest_version(current) if current is not None else None
+    canonical = _resolve_canonical(current, pkg_key)
     if canonical is None:
         msg = (
-            f"guard_edits: couldn't resolve a single canonical version from {manifest.name}; "
-            "failing open."
+            f"guard_edits: couldn't resolve canonical version for {pkg_key or '.'} from "
+            f"{manifest.name}; failing open."
         )
         return ("warn_allow", msg)
-    drifted = [ver for ver in _versions_in(content, file) if ver != canonical]
+    new_versions = _versions_in(content, file)
+    old_versions = _versions_in(_read_existing(file), file)
+    if old_versions and not new_versions:
+        msg = (
+            f"Blocked: this edit removes the release-please-managed version from {file.name} "
+            f"(canonical version is {canonical})."
+        )
+        return ("deny", msg)
+    drifted = [ver for ver in new_versions if ver != canonical]
     if not drifted:
         return None
     msg = (
@@ -310,11 +339,12 @@ def _check_release_please(root: Path, file: Path, content: str) -> tuple[str, st
     if manifest is None:
         return None
     carriers = _version_carriers(root, manifest, config)
-    if not any(_same_path(file, carrier) for carrier in carriers):
+    matched = next((pkg for path, pkg in carriers.items() if _same_path(file, path)), "NONE")
+    if matched == "NONE":
         return None
     if _same_path(file, manifest.resolve()):
         return _check_manifest_edit(manifest, content)
-    return _check_carrier_version(manifest, file, content)
+    return _check_carrier_version(manifest, file, content, matched)
 
 
 def _existing_tool_tables(file: Path) -> dict[str, object]:
@@ -382,7 +412,7 @@ def _check_managed_for_path(path: Path) -> tuple[str, str] | None:
         relative = path.relative_to(root)
     except ValueError:
         return None
-    return _check_managed_files(relative)
+    return _check_managed_files(root, relative)
 
 
 def _repo_context(resolved: Path) -> tuple[Path, Path] | None:
@@ -416,11 +446,12 @@ def decide(event: dict[str, object]) -> tuple[str, str]:
         return ("allow", "")
     root, relative = repo_ctx
 
-    if (rp_result := _check_release_please(root, resolved, content)) is not None:
+    rp_result = _check_release_please(root, resolved, content)
+    if rp_result is not None and rp_result[0] == "deny":
         return rp_result
     if (dup := _check_duplicate_pyproject_config(root, resolved, relative, content)) is not None:
         return dup
-    return ("allow", "")
+    return rp_result if rp_result is not None else ("allow", "")
 
 
 def emit(harness: str, action: str, message: str) -> None:

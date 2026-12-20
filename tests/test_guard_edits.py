@@ -110,6 +110,8 @@ def _claude_multiedit(path: Path, edits: list[dict[str, object]]) -> dict[str, o
 def test_blocks_managed_root_files_for_both_harnesses(tmp_path: Path, rel_path: str) -> None:
     """Managed root files and LICENSES/** are blocked for both Antigravity and Claude Code."""
     repo = _init_repo(tmp_path, worktree=True)
+    # CHANGELOG.md is only release-please-owned when a manifest exists.
+    (repo / ".release-please-manifest.json").write_text('{"." : "1.0.0"}\n', encoding="utf-8")
     target = repo / rel_path
     target.parent.mkdir(parents=True, exist_ok=True)
 
@@ -120,6 +122,12 @@ def test_blocks_managed_root_files_for_both_harnesses(tmp_path: Path, rel_path: 
     assert "Blocked:" in agy_msg
     assert claude_action == "deny"
     assert "Blocked:" in claude_msg
+
+
+def test_allows_changelog_without_release_please_manifest(tmp_path: Path) -> None:
+    """Hand-maintained CHANGELOG.md in repos without release-please is allowed."""
+    repo = _init_repo(tmp_path)
+    assert guard.decide(_agy_write(repo / "CHANGELOG.md", "# Changelog\n")) == ("allow", "")
 
 
 def test_allows_nested_changelog_and_files_outside_git(tmp_path: Path) -> None:
@@ -255,6 +263,54 @@ def test_blocks_invalid_json_manifest_and_lexical_symlink_escape(tmp_path: Path)
     link.symlink_to(external)
     link_action, _ = guard.decide(_claude_write(link, "y\n"))
     assert link_action == "deny"
+
+
+def test_multipackage_carrier_version_removal_empty_old_string_and_warn_fallthrough(
+    tmp_path: Path,
+) -> None:
+    """Covers per-package canonicals, version removal deny, empty old_string, and warn+deny."""
+    repo = _init_repo(tmp_path)
+    (repo / ".release-please-manifest.json").write_text(
+        json.dumps({".": "1.0.0", "packages/widget": "2.0.0"}),
+        encoding="utf-8",
+    )
+    (repo / "release-please-config.json").write_text(
+        json.dumps(
+            {
+                "packages": {
+                    ".": {"extra-files": ["pyproject.toml"]},
+                    "packages/widget": {"extra-files": ["pyproject.toml"]},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    widget_py = repo / "packages" / "widget" / "pyproject.toml"
+    widget_py.parent.mkdir(parents=True)
+    widget_py.write_text('[project]\nname = "w"\nversion = "2.0.0"\n', encoding="utf-8")
+
+    # Editing widget while keeping its own 2.0.0 version → allowed (not compared against "." 1.0.0).
+    assert guard.decide(_claude_edit(widget_py, 'name = "w"', 'name = "widget"')) == ("allow", "")
+
+    # Removing static version from a managed carrier → denied.
+    rem_action, _ = guard.decide(
+        _claude_edit(widget_py, 'version = "2.0.0"', 'dynamic = ["version"]')
+    )
+    assert rem_action == "deny"
+
+    # Claude Edit creating a new pyproject.toml with empty old_string still trips duplicate guard.
+    (repo / "ruff.toml").write_text("line-length = 100\n", encoding="utf-8")
+    root_py = repo / "pyproject.toml"
+    dup_action, _ = guard.decide(
+        _claude_edit(root_py, "", '[project]\nversion = "1.0.0"\n[tool.ruff]\n')
+    )
+    assert dup_action == "deny"
+
+    # Malformed manifest (warn_allow) still runs duplicate-config check and denies.
+    (repo / ".release-please-manifest.json").write_text("{bad json", encoding="utf-8")
+    root_py.write_text('[project]\nversion = "1.0.0"\n', encoding="utf-8")
+    warn_dup_action, _ = guard.decide(_agy_write(root_py, "\n[tool.ruff]\n", append=True))
+    assert warn_dup_action == "deny"
 
 
 # ── Subprocess CLI I/O contract ──────────────────────────────────────────────────────────────
