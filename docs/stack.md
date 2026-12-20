@@ -82,7 +82,9 @@ Version-pinned runtimes (`node`), standalone single-binary CLIs (`atuin`, `bat`,
 `step`, `taplo`, `tflint`, `trivy`, `typos`, `zoxide`, `agg`), and per-directory
 environment activation (`python.uv_venv_auto = "source"` replaces `direnv` once a repo
 or workspace is trusted via `mise trust /path/to/repo`). Configured in
-`home/.config/mise/config.toml` and kept current by Renovate; interactive shells activate
+`home/.config/mise/config.toml` (with machine-local overrides in untracked
+`~/.config/mise/config.local.toml`, auto-adopted from any pre-existing `config.toml`)
+and kept current by Renovate; interactive shells activate
 live hooks while non-interactive shells, IDEs, and AI hooks resolve stable binaries
 through `~/.local/share/mise/shims`.
 

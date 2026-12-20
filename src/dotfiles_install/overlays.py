@@ -89,6 +89,14 @@ _BREWFILE_LOCAL = """\
 #   brew "internal-cli-tool"
 """
 
+_MISE_CONFIG_LOCAL = """\
+# Machine-local mise config (untracked). Loaded automatically by mise after
+# ~/.config/mise/config.toml, so anything here extends or overrides the tracked baseline.
+# Example:
+#   [tools]
+#   terraform = "1.11.0"
+"""
+
 _CLAUDE_LOCAL_MD = """\
 <!-- Machine-local Claude Code instructions (untracked). Imported by the tracked
      ~/.claude/CLAUDE.md via `@~/.config/dotfiles/CLAUDE.local.md`. Put work-vs-personal
@@ -141,6 +149,7 @@ def seed_overlays(ctx: InstallContext) -> None:
     _seed_if_absent(ctx, config / "local.fish", _LOCAL_FISH)
     _seed_if_absent(ctx, config / "local.zsh", _LOCAL_ZSH)
     _seed_if_absent(ctx, config / "Brewfile.local", _BREWFILE_LOCAL)
+    _seed_if_absent(ctx, home / ".config" / "mise" / "config.local.toml", _MISE_CONFIG_LOCAL)
     _seed_if_absent(ctx, config / "CLAUDE.local.md", _CLAUDE_LOCAL_MD)
     _seed_if_absent(ctx, config / "claude_mcp.local.json", _EMPTY_JSON)
     _seed_if_absent(ctx, config / "claude_settings.local.json", _EMPTY_JSON)

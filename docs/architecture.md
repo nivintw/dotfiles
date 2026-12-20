@@ -79,6 +79,7 @@ either.
 | fish | `home/.config/fish/**` | `~/.config/dotfiles/local.fish` | sourced by `conf.d/zzz-local.fish` |
 | zsh | `home/.config/zsh/**`, `home/.zshenv` | `~/.config/dotfiles/local.zsh` | sourced by `conf.d/zzz-local.zsh`; always stowed alongside fish — only the login shell is selected (see [Per-machine setup](getting-started.md#per-machine-setup)) |
 | Homebrew | `Brewfile` + `Brewfile.d/*.brewfile` | `~/.config/dotfiles/Brewfile.local` | loaded by the installer's brew-bundle phase |
+| mise | `home/.config/mise/config.toml` | `~/.config/mise/config.local.toml` | loaded automatically by `mise` after `config.toml`; a pre-existing `~/.config/mise/config.toml` is backed up + adopted into it |
 | Claude memory | `home/.claude/CLAUDE.md` | `~/.config/dotfiles/CLAUDE.local.md` | `@`-imported by the tracked `CLAUDE.md` |
 | Claude settings | `claude_settings.json` | `~/.config/dotfiles/claude_settings.local.json` | deep-merged by the installer (arrays union) into a real `~/.claude/settings.json` |
 | claude-hud | `claude_hud_config.json` | `~/.config/dotfiles/claude_hud_config.local.json` | deep-merged by the installer into a real `~/.claude/plugins/claude-hud/config.json` |
