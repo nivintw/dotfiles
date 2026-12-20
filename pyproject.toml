@@ -118,6 +118,8 @@ notice-rgx = '(?i)Copyright(?:Text:)?\s+((?:\(C\)|©)\s+)?\d{4}((-|,\s)\d{4})*'
 # CLI/maintenance scripts print to the user (T201) and aren't an importable package (INP001).
 # Covers the template's own scripts/check_copier_src_path.py alongside this repo's helpers.
 "scripts/**" = ["T201", "INP001"]
+# Standalone PEP 723 global hooks live under home/.agents/hooks/, not an importable package.
+"home/.agents/hooks/**" = ["INP001"]
 # Tests legitimately use `assert` (S101) and shell out to git/fish via subprocess
 # (S603/S607) with controlled, non-user input.
 "tests/**" = [

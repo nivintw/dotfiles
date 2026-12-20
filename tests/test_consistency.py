@@ -32,10 +32,16 @@ if TYPE_CHECKING:
 # but the hooks no longer depend on them being present.)
 REQUIRED_BREW_PACKAGES = {
     "fish": "default login shell + the fish pre-commit hooks",
+    "mise": "version-pinned runtimes and standalone CLIs",
     "stow": "symlinking dotfiles in the installer",
-    "jq": "MCP registration in the installer",
     "dockutil": "dock.sh",
     "bats-core": "fish behavior tests (bats)",
+}
+
+REQUIRED_MISE_TOOLS = {
+    "jq": "ollm + uninstall.sh JSON queries",
+    "prek": "local/CI quality gate",
+    "ripgrep": "VS Code todo-tree + search",
 }
 
 
@@ -53,6 +59,15 @@ def test_required_tools_are_in_brewfile() -> None:
     pkgs = _brewfile_packages()
     missing = {p: why for p, why in REQUIRED_BREW_PACKAGES.items() if p not in pkgs}
     assert not missing, f"tools used by scripts/hooks but not in Brewfile: {missing}"
+
+
+def test_required_mise_tools_are_configured() -> None:
+    """Every mise-managed tool the installer/scripts depend on is pinned in mise/config.toml."""
+    with (REPO / "home" / ".config" / "mise" / "config.toml").open("rb") as fh:
+        data = tomllib.load(fh)
+    tools = set(data.get("tools", {}))
+    missing = {t: why for t, why in REQUIRED_MISE_TOOLS.items() if t not in tools}
+    assert not missing, f"tools used by scripts/installer but missing from mise config: {missing}"
 
 
 # Commands that run the next token as a script through an interpreter — so that script needs
@@ -237,11 +252,36 @@ def test_claude_baseline_settings_hooks_point_at_executable_scripts() -> None:
     paths: set[str] = set()
     for cmd in commands:
         # A command may be a compound like `[ ! -x "$HOME/x.sh" ] || "$HOME/x.sh"`, so extract
-        # every unique $HOME/<path>.sh occurrence rather than assuming a single reference.
-        matches = re.findall(r"\$HOME/([\w./-]+\.sh)", cmd)
-        assert matches, f"hook command doesn't reference a $HOME/....sh script: {cmd}"
+        # every unique $HOME/<path>.(sh|py) occurrence rather than assuming a single reference.
+        matches = re.findall(r"\$HOME/([\w./-]+\.(?:sh|py))", cmd)
+        assert matches, f"hook command doesn't reference a $HOME/... script: {cmd}"
         paths.update(matches)
     for rel in paths:
         path = REPO / "home" / rel
         assert path.is_file(), f"claude_settings.json hook references missing script: home/{rel}"
-        assert os.access(path, os.X_OK), f"hook script not executable: home/{rel}"
+        if rel.endswith(".sh"):
+            assert os.access(path, os.X_OK), f"hook script not executable: home/{rel}"
+
+
+def test_gemini_hooks_json_points_at_existing_scripts() -> None:
+    """Each hook wired in home/.gemini/config/hooks.json references a real stowed script."""
+    hooks_file = REPO / "home" / ".gemini" / "config" / "hooks.json"
+    config = json5.loads(hooks_file.read_text())
+    commands = [
+        hook["command"]
+        for spec in config.values()
+        if isinstance(spec, dict)
+        for event_entries in spec.values()
+        if isinstance(event_entries, list)
+        for entry in event_entries
+        if isinstance(entry, dict)
+        for hook in entry.get("hooks", [])
+        if isinstance(hook, dict) and hook.get("type") == "command"
+    ]
+    assert commands, "expected hook commands wired in home/.gemini/config/hooks.json"
+    for cmd in commands:
+        matches = re.findall(r"(?:\$HOME|~)/([\w./-]+\.(?:sh|py))", cmd)
+        assert matches, f"gemini hook command doesn't reference a home script: {cmd}"
+        for rel in matches:
+            path = REPO / "home" / rel
+            assert path.is_file(), f"gemini hooks.json references missing script: home/{rel}"
