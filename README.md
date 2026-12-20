@@ -67,11 +67,11 @@ there.
 
 ## 🗂️ Repo layout
 
-- **`home/`** — mirrors `$HOME`, symlinked into place with [GNU Stow](https://www.gnu.org/software/stow/) (including `home/.config/mise/config.toml`, shell configs, and the global `home/.agents/hooks/guard_edits.py` + `home/.gemini/config/hooks.json` AI edit guard).
+- **`home/`** — mirrors `$HOME`, symlinked into place with [GNU Stow](https://www.gnu.org/software/stow/) (including `home/.config/mise/config.toml`, shell configs, and the global `home/.agents/hooks/guard_edits.py` AI edit guard).
 - **`Brewfile`** — casks, login shells, macOS/OS-linked formulae, and `mise` itself, installed with `brew bundle`.
 - **`Brewfile.d/*.brewfile`** — tracked, opt-in bundles (e.g. `personal`, `homelab`, `1password`), picked from an `fzf` multi-select (re-runs pre-seed your current pick; `--bundle`/`--no-bundles` skip it for scripts, `--keep-bundles` reuses the saved pick unchanged).
 - **`uv_tools.txt`** — Python tools, one `uv tool install` arg-list per line.
-- **`claude_mcp.json` / `claude_settings.json` / `claude_hud_config.json`** — Claude Code MCP servers (1Password or `GITHUB_PERSONAL_ACCESS_TOKEN`), user settings (incl. global hooks), and `claude-hud` display prefs.
+- **`claude_mcp.json` / `claude_settings.json` / `claude_hud_config.json` / `gemini_hooks.json`** — Claude Code MCP servers (1Password or `GITHUB_PERSONAL_ACCESS_TOKEN`), Claude user settings, `claude-hud` display prefs, and Antigravity hooks baselines.
 - **`iterm2/`** — iTerm2 preferences (pointed at directly, not stowed).
 - **`software_list.md`** — the few human-only steps Brewfile and stow can't automate.
 
@@ -95,9 +95,11 @@ given machine needs.
 | **fish** | `home/.config/fish/**` | `~/.config/dotfiles/local.fish` | sourced by `conf.d/zzz-local.fish` |
 | **zsh** | `home/.config/zsh/**`, `home/.zshenv` | `~/.config/dotfiles/local.zsh` | sourced by `conf.d/zzz-local.zsh`; always stowed alongside fish — only the login shell is selected (`--shell fish\|zsh`) |
 | **Homebrew** | `Brewfile` + `Brewfile.d/*` | `~/.config/dotfiles/Brewfile.local` | auto-loaded by `install.sh` |
+| **mise** | `home/.config/mise/config.toml` | `~/.config/mise/config.local.toml` | loaded automatically by `mise`; pre-existing `config.toml` is backed up + adopted |
 | **Claude memory** | `home/.claude/CLAUDE.md` | `~/.config/dotfiles/CLAUDE.local.md` | `@`-imported by the tracked `CLAUDE.md` |
 | **Claude settings** | `claude_settings.json` | `~/.config/dotfiles/claude_settings.local.json` | deep-merged by `install.sh` (arrays union); written to a real `~/.claude/settings.json` |
 | **claude-hud** | `claude_hud_config.json` | `~/.config/dotfiles/claude_hud_config.local.json` | deep-merged by `install.sh`; written to a real `~/.claude/plugins/claude-hud/config.json` |
+| **Antigravity hooks** | `gemini_hooks.json` | `~/.config/dotfiles/gemini_hooks.local.json` | deep-merged by `install.sh` (arrays union); written to a real `~/.gemini/config/hooks.json` |
 | **Claude MCP** | `claude_mcp.json` | `~/.config/dotfiles/claude_mcp.local.json` | deep-merged by `install.sh` |
 | **macOS defaults** | `macos.sh` | `~/.config/dotfiles/macos.local.sh` | sourced by `macos.sh` |
 

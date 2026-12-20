@@ -103,10 +103,9 @@ def _setup_repo(tmp_path: Path) -> tuple[Path, Path]:
 def test_managed_files_contains_expected_paths() -> None:
     """MANAGED_FILES is a two-element tuple with the expected $HOME-relative paths.
 
-    VS Code's settings.json is deliberately absent: it's generated (vscode_setup.py), not
-    stowed, as of #40. mise's config.toml is adopted into config.local.toml via
-    _migrate_mise_config (like ~/.gitconfig) rather than replaced via MANAGED_FILES, and
-    .gemini/config/hooks.json is absent so pre-existing user hooks surface a loud stow conflict.
+    VS Code's settings.json and Antigravity's ~/.gemini/config/hooks.json are generated via
+    settings_merge (not stowed), and mise's config.toml is adopted into config.local.toml via
+    _migrate_mise_config (like ~/.gitconfig).
     """
     assert stow.MANAGED_FILES == (
         ".config/atuin/config.toml",

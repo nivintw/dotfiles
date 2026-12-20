@@ -159,7 +159,7 @@ def _github_pat() -> str:
 
 
 def write_user_settings(ctx: InstallContext) -> None:
-    """Generate ``~/.claude/settings.json`` and claude-hud config from baselines ⊕ overlays."""
+    """Generate Claude settings, claude-hud config, and Antigravity hooks from baselines."""
     generate_settings(
         ctx,
         SettingsSpec(
@@ -176,6 +176,15 @@ def write_user_settings(ctx: InstallContext) -> None:
             overlay_path=config_dir() / "claude_hud_config.local.json",
             output_path=Path.home() / ".claude" / "plugins" / "claude-hud" / "config.json",
             label="claude-hud config",
+        ),
+    )
+    generate_settings(
+        ctx,
+        SettingsSpec(
+            baseline_path=DOTFILES / "gemini_hooks.json",
+            overlay_path=config_dir() / "gemini_hooks.local.json",
+            output_path=Path.home() / ".gemini" / "config" / "hooks.json",
+            label="Antigravity hooks",
         ),
     )
 

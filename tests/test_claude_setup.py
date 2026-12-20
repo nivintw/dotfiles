@@ -133,10 +133,10 @@ def _setup(
 ) -> Path:
     """Wire DOTFILES, HOME, commands.which, and PAT env vars; return the fake repo root.
 
-    Creates ``tmp_path/repo`` with the given MCP, settings, and claude-hud baselines. Sets HOME
-    to ``tmp_path/home``. Default ``commands.which`` returns a path for "claude" and None for
-    everything else — override it after this call when a test needs different behaviour.
-    Clears all three GitHub PAT env vars so tests start clean.
+    Creates ``tmp_path/repo`` with the given MCP, settings, and claude-hud baselines (plus an
+    empty ``gemini_hooks.json``). Sets HOME to ``tmp_path/home``. Default ``commands.which``
+    returns a path for "claude" and None for everything else — override it after this call when
+    a test needs different behaviour. Clears all three GitHub PAT env vars so tests start clean.
     """
     tmp_repo = tmp_path / "repo"
     tmp_repo.mkdir()
@@ -146,6 +146,7 @@ def _setup(
     (tmp_repo / "claude_settings.json").write_text(json.dumps(settings_data), encoding="utf-8")
     hud_data = hud_json if hud_json is not None else {}
     (tmp_repo / "claude_hud_config.json").write_text(json.dumps(hud_data), encoding="utf-8")
+    (tmp_repo / "gemini_hooks.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(claude_setup, "DOTFILES", tmp_repo)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
@@ -900,3 +901,36 @@ def test_claude_hud_config_materialized_and_accrues_live_drift(
         )
     )
     assert overlay == {"display": {"showAgents": False}}
+
+
+def test_gemini_hooks_materialized_and_preserves_existing_user_hooks(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """write_user_settings generates ~/.gemini/config/hooks.json and folds pre-existing hooks."""
+    baseline = {
+        "guard-edits": {
+            "PreToolUse": [
+                {"matcher": "edit_file|write_file", "hooks": [{"type": "command", "command": "x"}]}
+            ]
+        }
+    }
+    tmp_repo = _setup(monkeypatch, tmp_path)
+    (tmp_repo / "gemini_hooks.json").write_text(json.dumps(baseline), encoding="utf-8")
+    hooks_path = tmp_path / "home" / ".gemini" / "config" / "hooks.json"
+    hooks_path.parent.mkdir(parents=True)
+    user_hook = {"my-local-hook": {"PostToolUse": [{"matcher": "*", "hooks": []}]}}
+    hooks_path.write_text(json.dumps(user_hook), encoding="utf-8")
+    ctx, _ = _ctx()
+
+    claude_setup.write_user_settings(ctx)
+
+    written = json.loads(hooks_path.read_text(encoding="utf-8"))
+    assert "guard-edits" in written
+    assert "my-local-hook" in written
+    overlay = json.loads(
+        (tmp_path / "home" / ".config" / "dotfiles" / "gemini_hooks.local.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert overlay == user_hook

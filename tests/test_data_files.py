@@ -53,8 +53,8 @@ def test_claude_hud_config_is_strict_json() -> None:
 
 
 def test_gemini_hooks_config_is_strict_json() -> None:
-    """home/.gemini/config/hooks.json is strict JSON."""
-    data = json.loads((REPO / "home" / ".gemini" / "config" / "hooks.json").read_text())
+    """gemini_hooks.json baseline is strict JSON."""
+    data = json.loads((REPO / "gemini_hooks.json").read_text())
     assert isinstance(data, dict)
 
 

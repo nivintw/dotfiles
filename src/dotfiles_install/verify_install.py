@@ -252,6 +252,7 @@ def iter_records(dotfiles: Path, *, core: bool) -> Iterator[Record]:
     yield _local_bin_python_shadow_record()
     yield _settings_record()
     yield _claude_hud_config_record()
+    yield _gemini_hooks_record()
     yield _gitconfig_include_record()
     yield _prepush_hook_record(dotfiles)
 
@@ -551,6 +552,16 @@ def _claude_hud_config_record() -> Record:
         f"{tilde(hud)} is valid JSON",
         f"{tilde(hud)} missing or not a JSON object",
         passed=is_json_object(hud),
+    )
+
+
+def _gemini_hooks_record() -> Record:
+    """OK when the generated Antigravity hooks file is a valid JSON object."""
+    hooks = Path.home() / ".gemini" / "config" / "hooks.json"
+    return _record(
+        f"{tilde(hooks)} is valid JSON",
+        f"{tilde(hooks)} missing or not a JSON object",
+        passed=is_json_object(hooks),
     )
 
 
