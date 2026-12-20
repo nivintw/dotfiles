@@ -46,6 +46,18 @@ def test_claude_settings_is_strict_json() -> None:
     json.loads((REPO / "claude_settings.json").read_text())
 
 
+def test_claude_hud_config_is_strict_json() -> None:
+    """claude_hud_config.json baseline is strict JSON."""
+    data = json.loads((REPO / "claude_hud_config.json").read_text())
+    assert isinstance(data, dict)
+
+
+def test_gemini_hooks_config_is_strict_json() -> None:
+    """home/.gemini/config/hooks.json is strict JSON."""
+    data = json.loads((REPO / "home" / ".gemini" / "config" / "hooks.json").read_text())
+    assert isinstance(data, dict)
+
+
 @pytest.mark.parametrize("path", JSONC_FILES, ids=lambda p: str(p.relative_to(REPO)))
 def test_settings_json_parses_as_jsonc(path: Path) -> None:
     """Every tracked settings.json parses as JSONC (comments + trailing commas)."""
