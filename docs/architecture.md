@@ -33,11 +33,12 @@ drift between "the repo" and "my machine."
 
 | Path | Role |
 | --- | --- |
-| `home/` | Everything symlinked into `$HOME` |
-| `Brewfile` | Baseline formulae + casks, installed by `brew bundle` |
+| `home/` | Everything symlinked into `$HOME` (incl. `home/.config/mise/config.toml`, shell configs, and `home/.agents/hooks/guard_edits.py` + `home/.gemini/config/hooks.json`) |
+| `Brewfile` | Baseline casks, shells, macOS/OS-linked formulae, and `mise`, installed by `brew bundle` |
 | `Brewfile.d/` | Opt-in `<name>.brewfile` bundles (e.g. `personal`, `homelab`) layered on the baseline per machine |
 | `uv_tools.txt` | Python CLIs, one `uv tool install` arg-list per line |
 | `claude_mcp.json` | [Claude Code](https://github.com/anthropics/claude-code) MCP servers, replayed into `~/.claude.json` |
+| `claude_settings.json` · `claude_hud_config.json` | Claude Code user settings and `claude-hud` display prefs baselines, deep-merged with overlays at install time |
 | `vscode_settings.json` | VS Code `settings.json` baseline, deep-merged with a machine-local overlay at install time |
 | `install.sh` | Thin entry-point shim — guards on macOS/Linux (WSL2 reports as Linux), bootstraps `uv`, then hands off to the installer |
 | `src/dotfiles_install/` | The idempotent installer: a Python package (the `dotfiles-install` console script) that walks an ordered phase registry |
@@ -58,7 +59,8 @@ phase instead of Stow.
 | **iTerm2 preferences** | iTerm is pointed at the `iterm2/` folder directly via `defaults`. It rewrites its plist on quit, which would clobber a symlink — so it owns a real folder in the repo instead. |
 | **`~/.claude.json`** | Machine-local state (project history, OAuth). The declarative source of truth is `claude_mcp.json`, replayed in idempotently rather than symlinked. |
 | **`~/.claude/settings.json`** | Generated, not symlinked: Claude Code's `/config` and `/plugin` write live state through it, so the tracked `claude_settings.json` baseline is deep-merged with a machine-local overlay and written as a real file. See [Machine-local overlays](#machine-local-overlays) below. |
-| **VS Code `settings.json`** | Generated with the same mechanism as Claude Code's, for a machine-drift reason rather than a live-rewrite one: the todo-tree extension's bundled-ripgrep path moves between VS Code releases and isn't expressible in a single tracked, cross-machine baseline. So the tracked `vscode_settings.json` baseline is deep-merged with a machine-local overlay — auto-seeded with this machine's Homebrew `rg` path — and written as a real file. |
+| **`~/.claude/plugins/claude-hud/config.json`** | Generated with the same mechanism: `claude-hud` reads a single fixed path and `/claude-hud:configure` writes live edits to it, so `claude_hud_config.json` is deep-merged with `~/.config/dotfiles/claude_hud_config.local.json` into a real file. |
+| **VS Code `settings.json`** | Generated with the same mechanism as Claude Code's, for a machine-drift reason rather than a live-rewrite one: the todo-tree extension's bundled-ripgrep path moves between VS Code releases and isn't expressible in a single tracked, cross-machine baseline. So the tracked `vscode_settings.json` baseline is deep-merged with a machine-local overlay — auto-seeded with this machine's `mise` `rg` shim path — and written as a real file. |
 | **Machine-local overlays** | A family of untracked files outside the repo (`~/.ssh/config.local`, `~/.gitconfig_local`, and more) that the tracked config `Include`s or sources — seeded with commented examples, never symlinked. See below. |
 
 ## Machine-local overlays
@@ -79,6 +81,7 @@ either.
 | Homebrew | `Brewfile` + `Brewfile.d/*.brewfile` | `~/.config/dotfiles/Brewfile.local` | loaded by the installer's brew-bundle phase |
 | Claude memory | `home/.claude/CLAUDE.md` | `~/.config/dotfiles/CLAUDE.local.md` | `@`-imported by the tracked `CLAUDE.md` |
 | Claude settings | `claude_settings.json` | `~/.config/dotfiles/claude_settings.local.json` | deep-merged by the installer (arrays union) into a real `~/.claude/settings.json` |
+| claude-hud | `claude_hud_config.json` | `~/.config/dotfiles/claude_hud_config.local.json` | deep-merged by the installer into a real `~/.claude/plugins/claude-hud/config.json` |
 | Claude MCP | `claude_mcp.json` | `~/.config/dotfiles/claude_mcp.local.json` | deep-merged by the installer |
 | VS Code settings | `vscode_settings.json` | `~/.config/dotfiles/vscode_settings.local.json` | deep-merged by the installer (arrays union) into a real `settings.json`; auto-seeded with this machine's `rg` path |
 | macOS defaults | `macos.sh` | `~/.config/dotfiles/macos.local.sh` | sourced by `macos.sh` |

@@ -553,10 +553,20 @@ def _set_system_probes(monkeypatch: pytest.MonkeyPatch, *, ok: bool) -> None:
 
 
 def _all_probes(monkeypatch: pytest.MonkeyPatch, *, healthy: bool) -> None:
-    """Stub every live-state probe (the three system probes + brew + Touch ID) uniformly."""
+    """Stub every live-state probe (the three system probes + brew + mise + Touch ID) uniformly."""
     _set_system_probes(monkeypatch, ok=healthy)
     monkeypatch.setattr(verify_install, "_brew_bundle_check", lambda _bf: healthy)
     monkeypatch.setattr(verify_install, "touchid_enrolled_count", lambda: 1 if healthy else 0)
+    monkeypatch.setattr(
+        commands,
+        "run",
+        lambda argv, **_k: subprocess.CompletedProcess(
+            argv,
+            returncode=0 if healthy else 1,
+            stdout="" if healthy else "jq 1.8.2\n",
+            stderr="",
+        ),
+    )
 
 
 def _healthy_repo_and_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -570,6 +580,7 @@ def _healthy_repo_and_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> P
     for rel in (
         ".gitconfig",
         ".config/fish/config.fish",
+        ".config/mise/config.toml",
         ".zshenv",
         ".config/zsh/.zshrc",
         ".claude/CLAUDE.md",
@@ -585,6 +596,9 @@ def _healthy_repo_and_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> P
         f"[include]\n\tpath = {home}/.gitconfig_local\n", encoding="utf-8"
     )
     (home / ".claude" / "settings.json").write_text('{"theme":"dark"}\n', encoding="utf-8")
+    hud_cfg = home / ".claude" / "plugins" / "claude-hud" / "config.json"
+    hud_cfg.parent.mkdir(parents=True, exist_ok=True)
+    hud_cfg.write_text('{"display":{"sevenDayThreshold":0}}\n', encoding="utf-8")
     return repo
 
 
@@ -592,14 +606,15 @@ def test_iter_records_all_ok_on_healthy_machine(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A fully set-up machine yields only OK records (the twelve baseline checks)."""
+    """A fully set-up machine yields only OK records (the sixteen baseline checks)."""
     repo = _healthy_repo_and_home(tmp_path, monkeypatch)
     monkeypatch.setattr(commands, "which", lambda name: f"/usr/local/bin/{name}")
     _all_probes(monkeypatch, healthy=True)
     records = list(verify_install.iter_records(repo, core=False))
     bad = [msg for status, msg in records if status == "BAD"]
-    # brew, login, touch-id, firewall, 5 symlinks, settings, gitconfig, pre-push hook
-    expected_checks = 12
+    # brew, login, touch-id, firewall, 6 symlinks, mise, python-shadow, settings, hud,
+    # gitconfig, pre-push
+    expected_checks = 16
     assert bad == []
     assert len(records) == expected_checks
     assert ("OK", "no pre-push hook installed (opt-in; nothing else owns it)") in records
@@ -890,7 +905,7 @@ def test_iter_records_linux_shape(
     records = list(verify_install.iter_records(repo, core=False))
     bad = [msg for status, msg in records if status == "BAD"]
     assert bad == []
-    expected_checks = 11  # the macOS twelve, minus Touch ID
+    expected_checks = 15  # the macOS sixteen, minus Touch ID
     assert len(records) == expected_checks
     assert any("ufw firewall active" in msg for _s, msg in records)
     assert not any("Touch ID" in msg for _s, msg in records)
@@ -910,6 +925,48 @@ def test_iter_records_linux_flags_inactive_ufw(
     assert any(status == "BAD" and "ufw firewall is OFF" in msg for status, msg in records)
 
 
+def test_iter_records_flags_stray_local_bin_python_and_missing_hud_config(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A stray ~/.local/bin/python shim or missing claude-hud config yields BAD records."""
+    repo = _healthy_repo_and_home(tmp_path, monkeypatch)
+    home = tmp_path / "home"
+    stray = home / ".local" / "bin" / "python"
+    stray.parent.mkdir(parents=True, exist_ok=True)
+    stray.write_text("#!/bin/sh\n", encoding="utf-8")
+    (home / ".claude" / "plugins" / "claude-hud" / "config.json").unlink()
+    monkeypatch.setattr(commands, "which", lambda name: f"/usr/local/bin/{name}")
+    _all_probes(monkeypatch, healthy=True)
+
+    records = list(verify_install.iter_records(repo, core=False))
+    bad = [msg for status, msg in records if status == "BAD"]
+    assert any("~/.local/bin/python" in msg for msg in bad)
+    assert any("claude-hud/config.json" in msg for msg in bad)
+
+
+def test_mise_record_flags_missing_binary_and_missing_tools(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """_mise_record reports BAD when mise is absent or `mise ls --missing` lists tools."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(commands, "which", lambda _name: None)
+    status, msg = verify_install._mise_record()
+    assert status == "BAD"
+    assert "mise not on PATH" in msg
+
+    monkeypatch.setattr(commands, "which", lambda _name: "/opt/homebrew/bin/mise")
+    monkeypatch.setattr(
+        commands,
+        "run",
+        lambda argv, **_k: subprocess.CompletedProcess(argv, 0, stdout="jq 1.8.2\nrg 16.0.0\n"),
+    )
+    status, msg = verify_install._mise_record()
+    assert status == "BAD"
+    assert "jq, rg" in msg
+
+
 def test_iter_records_wsl_omits_the_firewall_record(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -922,7 +979,7 @@ def test_iter_records_wsl_omits_the_firewall_record(
     records = list(verify_install.iter_records(repo, core=False))
     bad = [msg for status, msg in records if status == "BAD"]
     assert bad == []
-    expected_checks = 10  # the macOS twelve, minus Touch ID and the firewall
+    expected_checks = 14  # the macOS sixteen, minus Touch ID and the firewall
     assert len(records) == expected_checks
     assert not any("firewall" in msg for _s, msg in records)
 

@@ -48,7 +48,7 @@ there.
 
 > **Forking?** `install.sh` installs _my_ taste — package list, Dock, keys, macOS
 > defaults. Review and edit those before you run it.
-> → **[Make it yours](https://nivintw.github.io/dotfiles/getting-started.html#make-it-yours)**
+> → **[Make it yours](https://nivintw.github.io/dotfiles/getting-started/#make-it-yours)**
 
 ---
 
@@ -67,11 +67,11 @@ there.
 
 ## 🗂️ Repo layout
 
-- **`home/`** — mirrors `$HOME`, symlinked into place with [GNU Stow](https://www.gnu.org/software/stow/).
-- **`Brewfile`** — formulae + casks, installed with `brew bundle`.
+- **`home/`** — mirrors `$HOME`, symlinked into place with [GNU Stow](https://www.gnu.org/software/stow/) (including `home/.config/mise/config.toml`, shell configs, and the global `home/.agents/hooks/guard_edits.py` + `home/.gemini/config/hooks.json` AI edit guard).
+- **`Brewfile`** — casks, login shells, macOS/OS-linked formulae, and `mise` itself, installed with `brew bundle`.
 - **`Brewfile.d/*.brewfile`** — tracked, opt-in bundles (e.g. `personal`, `homelab`, `1password`), picked from an `fzf` multi-select (re-runs pre-seed your current pick; `--bundle`/`--no-bundles` skip it for scripts, `--keep-bundles` reuses the saved pick unchanged).
 - **`uv_tools.txt`** — Python tools, one `uv tool install` arg-list per line.
-- **`claude_mcp.json`** — Claude Code MCP servers; the GitHub token is a 1Password reference resolved at install time — or, on a machine without 1Password, a `GITHUB_PERSONAL_ACCESS_TOKEN` read from the environment — so no token is ever committed.
+- **`claude_mcp.json` / `claude_settings.json` / `claude_hud_config.json`** — Claude Code MCP servers (1Password or `GITHUB_PERSONAL_ACCESS_TOKEN`), user settings (incl. global hooks), and `claude-hud` display prefs.
 - **`iterm2/`** — iTerm2 preferences (pointed at directly, not stowed).
 - **`software_list.md`** — the few human-only steps Brewfile and stow can't automate.
 
@@ -97,6 +97,7 @@ given machine needs.
 | **Homebrew** | `Brewfile` + `Brewfile.d/*` | `~/.config/dotfiles/Brewfile.local` | auto-loaded by `install.sh` |
 | **Claude memory** | `home/.claude/CLAUDE.md` | `~/.config/dotfiles/CLAUDE.local.md` | `@`-imported by the tracked `CLAUDE.md` |
 | **Claude settings** | `claude_settings.json` | `~/.config/dotfiles/claude_settings.local.json` | deep-merged by `install.sh` (arrays union); written to a real `~/.claude/settings.json` |
+| **claude-hud** | `claude_hud_config.json` | `~/.config/dotfiles/claude_hud_config.local.json` | deep-merged by `install.sh`; written to a real `~/.claude/plugins/claude-hud/config.json` |
 | **Claude MCP** | `claude_mcp.json` | `~/.config/dotfiles/claude_mcp.local.json` | deep-merged by `install.sh` |
 | **macOS defaults** | `macos.sh` | `~/.config/dotfiles/macos.local.sh` | sourced by `macos.sh` |
 
@@ -126,7 +127,8 @@ only inside work repos:
 
 ## 🔄 Day to day
 
-- **New CLI tool or app** — add a `brew`/`cask` line to the `Brewfile`, then
+- **New runtime or standalone CLI** — pin it in `home/.config/mise/config.toml` and run `mise install`.
+- **New GUI app or system package** — add a `brew`/`cask` line to the `Brewfile`, then
   `brew bundle install --file=~/dotfiles/Brewfile`.
 - **Dotfile change** — just edit the file under `home/` (or its symlink in `$HOME`
   — same file) and commit.

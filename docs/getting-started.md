@@ -20,25 +20,26 @@ In order — privileged steps are grouped into a single `sudo` session so you au
 | # | Step | What happens |
 |---|------|--------------|
 | 0 | Toolchain | Install Homebrew & uv if missing |
-| 1 | `brew bundle` | All baseline CLI tools, [fish](https://fishshell.com/) and [zsh](https://www.zsh.org/), GUI casks, the [MesloLGS NF](https://github.com/ryanoasis/nerd-fonts) font — then an [fzf](https://github.com/junegunn/fzf) multi-select for opt-in bundles (`personal`, `homelab`, `1password`) |
+| 1 | `brew bundle` | Baseline system formulae (incl. [mise](https://mise.jdx.dev/)), [fish](https://fishshell.com/) and [zsh](https://www.zsh.org/), GUI casks, the [MesloLGS NF](https://github.com/ryanoasis/nerd-fonts) font — then an [fzf](https://github.com/junegunn/fzf) multi-select for opt-in bundles (`personal`, `homelab`, `1password`) |
 | 2 | Shell selection | Resolve the login shell — fish by default, or zsh if you pass `--shell zsh` — and persist the choice to `~/.config/dotfiles/shell` so a plain re-run repeats it |
 | 3 | Privileged block | The resolved shell as login shell everywhere, plus one sudo prompt for the OS-specific bit: Touch ID for sudo & the app firewall + stealth mode (macOS), `ufw` (native Linux), or nothing (WSL2 — the Windows host owns the firewall) |
-| 4 | [Stow](https://www.gnu.org/software/stow/) | Symlink `home/` into `$HOME` — both shells' config trees, regardless of which is selected |
+| 4 | [Stow](https://www.gnu.org/software/stow/) | Symlink `home/` into `$HOME` — both shells' config trees, `mise` config, and global AI hooks |
 | 5 | Overlays | Seed untracked machine-local overlay files (SSH, git, fish, zsh, `Brewfile.local`, `CLAUDE.local.md`, `claude_mcp.local.json`, `macos.local.sh`) with commented examples; disable commit signing if 1Password is absent |
-| 6 | [fisher](https://github.com/jorgebucaran/fisher) | fish plugins from `fish_plugins` ([tide](https://github.com/IlanCosman/tide), [fzf.fish](https://github.com/PatrickF1/fzf.fish)) — zsh's plugins ([zinit](https://github.com/zdharma-continuum/zinit)-managed) self-install on first zsh startup instead |
-| 7 | [TPM](https://github.com/tmux-plugins/tpm) | [tmux](https://github.com/tmux/tmux) plugin manager + plugins from `tmux.conf` |
-| 8 | [atuin](https://atuin.sh/) | Backfill existing shell history into atuin's DB |
-| 9 | [iTerm2](https://iterm2.com/) *(macOS only)* | Point iTerm at the tracked `iterm2/` prefs folder |
-| 10 | uv tools | Install the Python CLIs in `uv_tools.txt` |
-| 11 | git clone hook | A stowed `post-checkout` template hook **notifies** on every fresh clone that defines pre-commit hooks — running nothing from the clone, so the default is safe. Opt into auto-install with `git config --file ~/.gitconfig_local dotfiles.autoInstallHooks true` and the hook runs [prek](https://github.com/j178/prek) install itself |
-| 12 | [Claude Code](https://github.com/anthropics/claude-code) | Native installer (self-updating) → `~/.local/bin/claude` |
-| 13 | MCP servers | Replay `claude_mcp.json` (deep-merged with an optional `~/.config/dotfiles/claude_mcp.local.json` overlay) into `~/.claude.json` — secrets via `op inject`, or a `GITHUB_PERSONAL_ACCESS_TOKEN` from the environment without 1Password |
-| 14 | Claude settings | Generate `~/.claude/settings.json` by deep-merging the tracked `claude_settings.json` baseline with the untracked `~/.config/dotfiles/claude_settings.local.json` overlay (arrays union; the overlay wins per scalar) |
-| 15 | [Ollama](https://ollama.com/) | Start the server & pull the role models from `scripts/ollama_models.sh`: [`qwen3:4b-instruct-2507-q4_K_M`](https://ollama.com/library/qwen3) (~2.5 GB, fast tier + [GitLens](https://www.gitkraken.com/gitlens)) and [`qwen3-vl:4b-instruct`](https://ollama.com/library/qwen3-vl) (~3.3 GB, vision) everywhere; on Apple Silicon with >32 GB unified memory (macOS 13+) also the big pair: the MLX `qwen3.5:35b-a3b-coding-nvfp4` (~21 GB, bulk coding) and `gemma4:26b` (~17 GB, generalist) — all driven through the `ollm` CLI; skip by dropping the `ollama-app` cask |
-| 16 | macOS defaults *(macOS only)* | `macos.sh` system tweaks |
-| 17 | Dock *(macOS only)* | Declarative Dock layout via `dock.sh` |
-| 18 | VS Code settings *(macOS only)* | Generate `settings.json` by deep-merging the tracked `vscode_settings.json` baseline with an untracked `~/.config/dotfiles/vscode_settings.local.json` overlay, auto-seeding the Homebrew `rg` path the todo-tree extension needs |
-| 19 | Verify | Re-check the install end state and print the summary (the same checks `dotfiles-doctor` runs) |
+| 6 | [mise](https://mise.jdx.dev/) tools | Run `mise install --yes` for every version-pinned runtime and standalone CLI in `~/.config/mise/config.toml` and expose `~/.local/share/mise/shims` on `PATH` for later phases |
+| 7 | [fisher](https://github.com/jorgebucaran/fisher) | fish plugins from `fish_plugins` ([tide](https://github.com/IlanCosman/tide), [fzf.fish](https://github.com/PatrickF1/fzf.fish)) and strip stale `direnv` items from Tide — zsh's plugins ([zinit](https://github.com/zdharma-continuum/zinit)-managed) self-install on first zsh startup instead |
+| 8 | [TPM](https://github.com/tmux-plugins/tpm) | [tmux](https://github.com/tmux/tmux) plugin manager + plugins from `tmux.conf` |
+| 9 | [atuin](https://atuin.sh/) | Backfill existing shell history into atuin's DB |
+| 10 | [iTerm2](https://iterm2.com/) *(macOS only)* | Point iTerm at the tracked `iterm2/` prefs folder |
+| 11 | uv tools | Install the Python CLIs in `uv_tools.txt` |
+| 12 | git clone hook | A stowed `post-checkout` template hook **notifies** on every fresh clone that defines pre-commit hooks — running nothing from the clone, so the default is safe. Opt into auto-install with `git config --file ~/.gitconfig_local dotfiles.autoInstallHooks true` and the hook runs [prek](https://github.com/j178/prek) install itself |
+| 13 | [Claude Code](https://github.com/anthropics/claude-code) | Native installer (self-updating) → `~/.local/bin/claude` |
+| 14 | MCP servers | Replay `claude_mcp.json` (deep-merged with an optional `~/.config/dotfiles/claude_mcp.local.json` overlay) into `~/.claude.json` — secrets via `op inject`, or a `GITHUB_PERSONAL_ACCESS_TOKEN` from the environment without 1Password |
+| 15 | Claude settings | Generate `~/.claude/settings.json` and `~/.claude/plugins/claude-hud/config.json` by deep-merging their tracked baselines (`claude_settings.json`, `claude_hud_config.json`) with untracked overlays (arrays union; overlay wins per scalar) |
+| 16 | [Ollama](https://ollama.com/) | Start the server & pull the role models from `scripts/ollama_models.sh`: [`qwen3:4b-instruct-2507-q4_K_M`](https://ollama.com/library/qwen3) (~2.5 GB, fast tier + [GitLens](https://www.gitkraken.com/gitlens)) and [`qwen3-vl:4b-instruct`](https://ollama.com/library/qwen3-vl) (~3.3 GB, vision) everywhere; on Apple Silicon with >32 GB unified memory (macOS 13+) also the big pair: the MLX `qwen3.5:35b-a3b-coding-nvfp4` (~21 GB, bulk coding) and `gemma4:26b` (~17 GB, generalist) — all driven through the `ollm` CLI; skip by dropping the `ollama-app` cask |
+| 17 | macOS defaults *(macOS only)* | `macos.sh` system tweaks |
+| 18 | Dock *(macOS only)* | Declarative Dock layout via `dock.sh` |
+| 19 | VS Code settings *(macOS only)* | Generate `settings.json` by deep-merging the tracked `vscode_settings.json` baseline with an untracked `~/.config/dotfiles/vscode_settings.local.json` overlay, auto-seeding the mise `rg` shim path the todo-tree extension needs |
+| 20 | Verify | Re-check the install end state and print the summary (the same checks `dotfiles-doctor` runs) |
 
 !!! warning "iTerm2"
 
@@ -46,7 +47,7 @@ In order — privileged steps are grouped into a single `sudo` session so you au
 
 !!! note "Several of these steps are *my* taste"
 
-    The package list (1), MCP servers (13), the Ollama models (15), the macOS defaults (16), and the Dock (17) encode my preferences and my accounts — that 1Password path is my vault, not yours. They're the first things to change when you fork. [Make it yours](#make-it-yours) walks the exact files.
+    The package list (1), MCP servers (14), the Ollama models (16), the macOS defaults (17), and the Dock (18) encode my preferences and my accounts — that 1Password path is my vault, not yours. They're the first things to change when you fork. [Make it yours](#make-it-yours) walks the exact files.
 
 ## Make it yours
 
@@ -54,7 +55,7 @@ This is my personal repo, not a configurable framework — so adopting it means 
 
 | Change first | File | Why |
 |--------------|------|-----|
-| **Your apps & CLIs** | `Brewfile`, `Brewfile.d/*.brewfile` | The single most personal file. Swap in the software you actually use; my `personal`/`homelab` bundles are examples of the pattern, not a menu for you. |
+| **Your apps & CLIs** | `Brewfile`, `Brewfile.d/*.brewfile`, `home/.config/mise/config.toml` | Swap in the software and pinned CLIs you actually use; my `personal`/`homelab` bundles are examples of the pattern, not a menu for you. |
 | **The Dock** | `dock.sh` | It *rebuilds your Dock* from this list on every run. Edit it to your apps, or the first run replaces your Dock with mine. |
 | **macOS defaults** | `macos.sh` | System tweaks to my taste (key-repeat, Finder, screenshots, …). Read it before running — it re-asserts every run. |
 | **Git identity** | `~/.gitconfig_local` | The tracked `home/.gitconfig` ships no `[user]` block — set your name, email, and signing key in the untracked overlay (`install.sh` seeds it with a commented stanza). A pre-existing `~/.gitconfig` is backed up and folded into the overlay on first install. On a machine without 1Password, `install.sh` disables commit signing for you. |
@@ -114,7 +115,7 @@ Machine-specific SSH hosts go in `~/.ssh/config.local`, a work git identity in `
 
 ### New CLI tool / app
 
-Add a `brew`/`cask` line to the `Brewfile`, then `brew bundle install --file=~/dotfiles/Brewfile`.
+Pin standalone CLIs and runtimes in `home/.config/mise/config.toml` and run `mise install`. For GUI apps, shells, or OS-linked formulae, add a `brew`/`cask` line to the `Brewfile`, then `brew bundle install --file=~/dotfiles/Brewfile`.
 
 ### Dotfile change
 
@@ -140,4 +141,4 @@ It auto-removes the provably-ours, reversible setup — [stow](https://www.gnu.o
 
 ### Your data is never deleted
 
-Machine-local data — `~/.config/dotfiles/` overlays, `*.pre-stow.bak` backups, the generated `~/.claude/settings.json` — and genuinely irreversible setup (`macos.sh` defaults, the Dock, Homebrew itself) is left in place and listed in a closing summary, each with a copy-paste command to finish by hand if you want to.
+Machine-local data — `~/.config/dotfiles/` overlays, `*.pre-stow.bak` backups, the generated `~/.claude/settings.json` and `~/.claude/plugins/claude-hud/config.json` — and genuinely irreversible setup (`macos.sh` defaults, the Dock, Homebrew and `mise` themselves) is left in place and listed in a closing summary, each with a copy-paste command to finish by hand if you want to.

@@ -16,7 +16,6 @@ commitizen
 copier
 jc
 playwright
-prek
 reuse[charset-normalizer]
 rumdl
 # Pinned to the commit SHA behind tag v1.5.3, not the tag itself — a tag can be force-moved

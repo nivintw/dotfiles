@@ -157,3 +157,6 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+
+# Claude Code local machine settings (untracked per-repo overrides)
+**/.claude/settings.local.json

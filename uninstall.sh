@@ -374,19 +374,21 @@ tier4_report() {
   done
 
   # Shared tooling we installed but do not own outright — never auto-removed.
-  rec_left "Homebrew, uv, and the Claude CLI — shared, system-wide; not removed"
+  rec_left "Homebrew, mise, uv, and the Claude CLI — shared, system-wide; not removed"
   rec_manual "review brew packages (this repo's are in Brewfile): brew leaves, then brew uninstall <name>"
   command -v atuin >/dev/null 2>&1 &&
     rec_left "atuin's history database (~/.local/share/atuin/) — your shell history; left in place"
 
   # User-authored, machine-local data — never deleted.
   rec_left "machine-local config under ~/.config/dotfiles/ (overlays, secrets refs) — your data; left in place"
-  rec_left "the generated ~/.claude/settings.json (accrued local prefs) — left in place"
+  rec_left "the generated ~/.claude/settings.json and ~/.claude/plugins/claude-hud/config.json — left in place"
   # Surface any pre-stow backups the installer made of YOUR divergent files.
   local bak found=0
   for bak in "$HOME/Library/Application Support/Code/User/settings.json".pre-stow.bak* \
     "$HOME/.config/atuin/config.toml".pre-stow.bak* \
+    "$HOME/.config/mise/config.toml".pre-stow.bak* \
     "$HOME/.config/topgrade.toml".pre-stow.bak* \
+    "$HOME/.gemini/config/hooks.json".pre-stow.bak* \
     "$HOME/.gitconfig".pre-stow.bak*; do
     [ -e "$bak" ] || continue
     rec_left "backup of your pre-install file: $bak"

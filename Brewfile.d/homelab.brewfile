@@ -14,7 +14,6 @@ brew "iperf3"                # Network throughput measurement
 brew "mosh"                  # Roaming, low-latency remote terminal
 brew "mtr"                   # traceroute + ping in one network diagnostic
 brew "nmap"                  # Port scanning utility for large networks
-brew "step"                  # smallstep CLI — private CA, X.509/SSH certs, ACME, mTLS
 
 # --- App Store (personal Apple ID) -----------------------------------------
 # Mac App Store — macOS-only; `OS.mac?` skips it on Linuxbrew (the formulae above are

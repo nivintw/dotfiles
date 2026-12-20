@@ -24,20 +24,19 @@ autoload -Uz "$ZDOTDIR"/functions/*(N:t)
 
 # In VS Code, override Starship with a plain prompt — Tide (fish's prompt) breaks AI
 # terminal tool output parsing and Starship's styled segments carry the same risk, so the
-# same guard applies here. Starship is the default everywhere else (see Brewfile).
+# same guard applies here. Starship is the default everywhere else (pinned in mise).
 if [[ "$TERM_PROGRAM" == vscode ]]; then
     PROMPT='%~ %# '
 else
     command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
 fi
 
-# Guard each init on its tool being present so a machine without zoxide/direnv (e.g. a
+# Guard each init on its tool being present so a machine without zoxide (e.g. a
 # fresh clone, mid-bootstrap) doesn't spew "command not found" per shell.
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
 
-# -------------- Configure direnv for Python virtual environments --------------
-# https://direnv.net/docs/hook.html
-command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
+# Ensure op (1Password CLI) biometric unlock works in iTerm2.
+export OP_BIOMETRIC_UNLOCK_ENABLED=true
 
 # -------------- zinit (plugin manager) --------------
 # Standard self-installing bootstrap: clones itself into $ZINIT_HOME on first run, a

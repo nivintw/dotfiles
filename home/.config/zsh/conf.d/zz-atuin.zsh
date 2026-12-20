@@ -9,7 +9,7 @@
 # anything an earlier conf.d file (or a zinit plugin) might claim.
 #
 # HOW TO REMOVE IT:
-#   1. brew uninstall atuin
+#   1. remove atuin from ~/.config/mise/config.toml (and run `mise prune`)
 #   2. delete this file (home/.config/zsh/conf.d/zz-atuin.zsh) and re-stow
 #   (History DB lives at ~/.local/share/atuin — delete it too for a clean wipe.)
 #

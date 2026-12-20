@@ -119,20 +119,21 @@ def test_run_on_linux_walks_the_os_agnostic_phases(monkeypatch: pytest.MonkeyPat
     result = runner.invoke(app, [])
     assert result.exit_code == 0
     assert "dotfiles bootstrap" in result.output
-    # Packages (0-1), shell selection (2), the privileged block (3), stow (4), ollama (15), and
-    # verify (19) all run...
+    # Packages (0-1), shell selection (2), the privileged block (3), stow (4), mise (6), ollama
+    # (16), and verify (20) all run...
     assert "[0] Bootstrap toolchain" in result.output
     assert "[1] Homebrew packages" in result.output
     assert "[2] Login shell selection" in result.output
     assert "[3] Privileged setup" in result.output
     assert "[4] dotfiles symlinks (stow)" in result.output
-    assert "[15] Ollama models" in result.output
-    assert "[19] Verification & summary" in result.output
+    assert "[6] mise runtimes & CLI tools" in result.output
+    assert "[16] Ollama models" in result.output
+    assert "[20] Verification & summary" in result.output
     # ...while the macOS-purpose phases (iTerm2, macos.sh, Dock, VS Code) are gated out.
-    assert "[9] iTerm2 preferences" not in result.output
-    assert "[16] macOS system defaults" not in result.output
-    assert "[17] Dock layout" not in result.output
-    assert "[18] VS Code user settings" not in result.output
+    assert "[10] iTerm2 preferences" not in result.output
+    assert "[17] macOS system defaults" not in result.output
+    assert "[18] Dock layout" not in result.output
+    assert "[19] VS Code user settings" not in result.output
 
 
 def test_run_with_no_applicable_phases_exits_one(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -169,16 +170,16 @@ def test_run_on_macos_walks_all_phases(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "not yet ported" not in result.output
     # Every phase header is printed, from phase 0 through the final verification phase.
     assert "[0] Bootstrap toolchain (Homebrew + uv)" in result.output
-    assert "[19] Verification & summary" in result.output
+    assert "[20] Verification & summary" in result.output
 
 
 @pytest.mark.usefixtures("_no_real_installs")
 def test_no_dock_flag_skips_the_dock_phase(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``--no-dock`` still walks phase 17 (header prints) but its body skips dock.sh."""
+    """``--no-dock`` still walks phase 18 (header prints) but its body skips dock.sh."""
     monkeypatch.setattr(cli, "current_os", lambda: OS.MACOS)
     result = runner.invoke(app, ["--no-dock"])
     assert result.exit_code == 0
-    assert "[17] Dock layout (dock.sh)" in result.output
+    assert "[18] Dock layout (dock.sh)" in result.output
     assert "Dock layout skipped (--no-dock)" in result.output
 
 

@@ -14,15 +14,15 @@ from dotfiles_install.phases import REGISTRY, Phase, phases_for
 if TYPE_CHECKING:
     import pytest
 
-EXPECTED_PHASE_COUNT = 20  # install.sh's original 0-17, + VS Code settings, + shell selection (#35)
+EXPECTED_PHASE_COUNT = 21  # install.sh 0-17, + VS Code, + shell selection (#35), + mise (#236)
 
 # Phases that run on macOS, Linux, and WSL2 (phases.py's ``_ALL``): everything whose body is
 # OS-agnostic or branches internally on current_os() — including login shell selection (2), the
-# privileged block (3), the Ollama MLX gate (15), and the OS-aware verification (19). Only the
-# phases whose entire purpose is macOS state stay macOS-gated: iTerm2 (9), macos.sh (16), the
-# Dock (17), and VS Code settings (18). These two sets must partition the registry.
-_OS_AGNOSTIC_PHASES = frozenset({0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 19})
-_MACOS_ONLY_PHASES = frozenset({9, 16, 17, 18})
+# privileged block (3), mise tools (6), the Ollama MLX gate (16), and OS-aware verification
+# (20). Only the phases whose entire purpose is macOS state stay macOS-gated: iTerm2 (10),
+# macos.sh (17), the Dock (18), and VS Code settings (19). These two sets partition REGISTRY.
+_OS_AGNOSTIC_PHASES = frozenset({0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 20})
+_MACOS_ONLY_PHASES = frozenset({10, 17, 18, 19})
 
 
 def test_registry_mirrors_install_sh_phase_count() -> None:
@@ -60,19 +60,19 @@ def test_every_phase_is_ported() -> None:
 
 
 def test_applies_gates_on_os() -> None:
-    """A macOS-only phase (phase 9, iTerm2 preferences) is gated off Linux."""
-    phase = REGISTRY[9]
+    """A macOS-only phase (phase 10, iTerm2 preferences) is gated off Linux."""
+    phase = REGISTRY[10]
     assert phase.applies(OS.MACOS) is True
     assert phase.applies(OS.LINUX) is False
 
 
 def test_vscode_settings_phase_is_macos_only_and_precedes_verify() -> None:
-    """Phase 18 (VS Code settings) is macOS-gated and runs immediately before verification."""
-    phase = REGISTRY[18]
+    """Phase 19 (VS Code settings) is macOS-gated and runs immediately before verification."""
+    phase = REGISTRY[19]
     assert phase.name == "VS Code user settings"
     assert phase.applies(OS.MACOS) is True
     assert phase.applies(OS.LINUX) is False
-    assert REGISTRY[19].name == "Verification & summary"
+    assert REGISTRY[20].name == "Verification & summary"
 
 
 def test_shell_selection_phase_precedes_privileged_setup() -> None:

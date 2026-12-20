@@ -37,14 +37,23 @@ if TYPE_CHECKING:
 
 _RETRY_ATTEMPTS = 3
 
-# Bootstrap fisher if absent, then reconcile plugins from the stowed fish_plugins. Run inside a
-# single `fish -c` so `functions -q fisher` (the idempotency guard) is evaluated by fish itself.
+# Bootstrap fisher if absent, then reconcile plugins from the stowed fish_plugins. Strip
+# direnv from Tide's universal prompt-item lists when present so removing direnv doesn't
+# error on _tide_item_direnv every prompt.
 _FISHER_SCRIPT = """\
 if not functions -q fisher
-  curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
-  fisher install jorgebucaran/fisher
+  curl -fsSL \\
+    https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
+  and fisher install jorgebucaran/fisher
+  or exit $status
 end
 fisher update
+or exit $status
+for var in tide_left_prompt_items tide_right_prompt_items
+  if set -qU $var; and contains -- direnv $$var
+    set -U $var (string match -v direnv -- $$var)
+  end
+end
 """
 
 

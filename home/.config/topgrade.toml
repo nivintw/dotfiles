@@ -15,11 +15,17 @@ assume_yes = false
 # Run each tool's own cleanup (e.g. `brew cleanup`) after upgrading.
 cleanup = true
 
-# Report failures at the end instead of pausing to retry mid-run.
-no_retry = true
+# Retry failed steps automatically up to twice, then report failures at the end
+# instead of pausing to prompt mid-run.
+ask_retry = false
+auto_retry = 2
 
 # Homebrew owns the topgrade binary, so don't let it try to self-update.
 no_self_update = true
+
+# None of our skills are managed by `gh skill` (they come from dotfiles,
+# Plannotator, and `npx skills`, covered by the `skills` step).
+disable = ["github_cli_skills"]
 
 [brew]
 # Leave casks that auto-update (Chrome, etc.) to themselves rather than having

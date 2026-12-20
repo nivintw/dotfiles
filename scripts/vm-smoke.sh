@@ -296,7 +296,7 @@ REMOTE
   # don't exist on the other OS.
   _remote_env() {
     cat <<'ENV'
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
   [ -x "$b" ] && eval "$("$b" shellenv)" && break
 done
@@ -316,7 +316,7 @@ ENV
       cat <<'REMOTE'
 say() { printf '%s\t%s\n' "$1" "$2"; }
 command -v claude >/dev/null 2>&1 && say OK "Claude CLI installed" || say BAD "Claude CLI missing (native installer step failed)"
-command -v prek   >/dev/null 2>&1 && say OK "uv tool prek installed" || say BAD "uv tool prek missing (uv tools step failed)"
+command -v prek   >/dev/null 2>&1 && say OK "mise tool prek installed" || say BAD "mise tool prek missing (mise install step failed)"
 command -v rumdl  >/dev/null 2>&1 && say OK "uv tool rumdl installed" || say BAD "uv tool rumdl missing (uv tools step failed)"
 [ -d "$HOME/.config/tmux/plugins/tpm" ] && say OK "TPM installed" || say BAD "TPM missing (tmux plugin step failed)"
 fish -c 'functions -q fisher' >/dev/null 2>&1 && say OK "fisher installed" || say BAD "fisher missing (fish plugin bootstrap failed)"
@@ -339,7 +339,7 @@ say() { printf '%s\t%s\n' "$1" "$2"; }
 command -v brew >/dev/null 2>&1 && say OK "Linuxbrew on PATH" || say BAD "brew missing (phase 0 bootstrap failed)"
 command -v fish >/dev/null 2>&1 && say OK "fish installed (brew bundle)" || say BAD "fish missing (phase 1 brew bundle failed)"
 command -v stow >/dev/null 2>&1 && say OK "stow installed (brew bundle)" || say BAD "stow missing (phase 1 brew bundle failed)"
-command -v rg   >/dev/null 2>&1 && say OK "ripgrep installed (brew bundle)" || say BAD "ripgrep missing (phase 1 brew bundle failed)"
+command -v rg   >/dev/null 2>&1 && say OK "ripgrep installed (mise)" || say BAD "ripgrep missing (mise install step failed)"
 [ -L "$HOME/.config/fish/config.fish" ] && say OK "dotfiles stowed (config.fish symlink)" || say BAD "config.fish not a symlink (phase 3 stow failed)"
 printf 'VERIFY_DONE\t0\n'
 REMOTE

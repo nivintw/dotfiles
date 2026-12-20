@@ -8,4 +8,26 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["github>nivintw/repo-management//renovate/default.json5#v2.1.1"],
+  mise: {
+    // Include stowed home/.config/mise/config.toml alongside Renovate's standard mise paths.
+    managerFilePatterns: [
+      "/(^|/)\\.?mise\\.toml$/",
+      "/(^|/)\\.config/mise/config\\.toml$/",
+      "/^home/\\.config/mise/config\\.toml$/",
+    ],
+  },
+  packageRules: [
+    {
+      // Group non-major mise tool bumps into one PR so 25+ pinned CLIs don't flood CI smoke jobs.
+      matchManagers: ["mise"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "mise tools (non-major)",
+    },
+    {
+      // Require human review for major mise tool updates (no committed mise.lock checksums yet).
+      matchManagers: ["mise"],
+      matchUpdateTypes: ["major"],
+      automerge: false,
+    },
+  ],
 }

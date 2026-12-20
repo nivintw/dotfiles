@@ -325,7 +325,8 @@ jobs:
           # logic) yet it touches pyproject.toml + uv.lock, which the path predicates below match.
           # Skip it explicitly so a release doesn't burn runner minutes on a pure bump. (On the push
           # to main, main.yml already sets skip-quality-gate; this also covers the Release PR's CI.)
-          if git log -1 --format=%s | grep -q '^chore(main): release '; then
+          subject="$(git log -1 --format=%s)"
+          if grep -q '^chore(main): release ' <<<"$subject"; then
             echo "run-macos=false" >>"$GITHUB_OUTPUT"
             echo "run-linux=false" >>"$GITHUB_OUTPUT"
             echo "::notice title=installer-path-gate::release-please bump — skipping both installer smoke jobs."
@@ -333,7 +334,7 @@ jobs:
           fi
           if [ -n "${BASE_SHA:-}" ]; then
             range="${BASE_SHA}...HEAD"                          # pull_request: whole PR vs its base
-          elif [ -n "${BEFORE_SHA:-}" ] && ! printf '%s' "$BEFORE_SHA" | grep -qE '^0+$'; then
+          elif [ -n "${BEFORE_SHA:-}" ] && ! grep -qE '^0+$' <<<"$BEFORE_SHA"; then
             range="${BEFORE_SHA}...HEAD"                        # push: the whole pushed commit range
           else
             range="HEAD~1...HEAD"                               # new branch/unknown base: tip commit
@@ -355,15 +356,13 @@ jobs:
           fi
           # macOS also cares about macos.sh/dock.sh — Linux skips both phases entirely, so a
           # change there would be wasted runner time on that job.
-          if printf '%s\n' "$changed" \
-            | grep -Eq '^(install\.sh|macos\.sh|dock\.sh|scripts/vm-smoke\.sh|src/dotfiles_install/|Brewfile($|\.d/)|pyproject\.toml|uv\.lock)'; then
+          if grep -Eq '^(install\.sh|macos\.sh|dock\.sh|scripts/vm-smoke\.sh|src/dotfiles_install/|Brewfile($|\.d/)|home/\.config/mise/|pyproject\.toml|uv\.lock)' <<<"$changed"; then
             echo "run-macos=true" >>"$GITHUB_OUTPUT"
           else
             echo "run-macos=false" >>"$GITHUB_OUTPUT"
             echo "::notice title=installer-path-gate::No macOS-relevant installer-path changes — skipping installer-smoke-macos."
           fi
-          if printf '%s\n' "$changed" \
-            | grep -Eq '^(install\.sh|scripts/vm-smoke\.sh|src/dotfiles_install/|Brewfile($|\.d/)|pyproject\.toml|uv\.lock)'; then
+          if grep -Eq '^(install\.sh|scripts/vm-smoke\.sh|src/dotfiles_install/|Brewfile($|\.d/)|home/\.config/mise/|pyproject\.toml|uv\.lock)' <<<"$changed"; then
             echo "run-linux=true" >>"$GITHUB_OUTPUT"
           else
             echo "run-linux=false" >>"$GITHUB_OUTPUT"
@@ -410,7 +409,15 @@ jobs:
       # re-runnable.
       - name: Run the installer (baseline, core profile)
         if: needs.installer-path-gate.result == 'success' && inputs.skip-quality-gate != true && needs.installer-path-gate.outputs.run-macos == 'true'
+        env:
+          # Authenticated GitHub token prevents 60 req/hr rate limits when mise installs
+          # aqua/github tools on shared GitHub-hosted runner IPs.
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./install.sh --no-bundles --core
+
+      - name: Add mise shims to PATH for later steps
+        if: needs.installer-path-gate.result == 'success' && inputs.skip-quality-gate != true && needs.installer-path-gate.outputs.run-macos == 'true'
+        run: printf '%s\n' "$HOME/.local/share/mise/shims" >>"$GITHUB_PATH"
 
       - name: Verify the install (tolerating only the no-Touch-ID-sensor BAD)
         if: needs.installer-path-gate.result == 'success' && inputs.skip-quality-gate != true && needs.installer-path-gate.outputs.run-macos == 'true'
@@ -470,16 +477,21 @@ jobs:
       - name: Run the installer (baseline, core profile)
         if: needs.installer-path-gate.result == 'success' && inputs.skip-quality-gate != true && needs.installer-path-gate.outputs.run-linux == 'true'
         timeout-minutes: 30
+        env:
+          # Authenticated GitHub token prevents 60 req/hr rate limits when mise installs
+          # aqua/github tools on shared GitHub-hosted runner IPs.
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./install.sh --no-bundles --core
 
       # Each GH Actions step is a fresh shell, so brew/fish landing on PATH within the step
       # above (via install.sh's own subprocess) doesn't carry over on its own — $GITHUB_PATH
       # is the mechanism that persists a PATH change to later steps in this job. bootstrap.py
       # checks both locations, so add both (harmless if one doesn't exist).
-      - name: Add Homebrew to PATH for later steps
+      - name: Add Homebrew and mise shims to PATH for later steps
         if: needs.installer-path-gate.result == 'success' && inputs.skip-quality-gate != true && needs.installer-path-gate.outputs.run-linux == 'true'
         run: |
           printf '%s\n' \
+            "$HOME/.local/share/mise/shims" \
             "/home/linuxbrew/.linuxbrew/bin" \
             "/home/linuxbrew/.linuxbrew/sbin" \
             "$HOME/.linuxbrew/bin" \

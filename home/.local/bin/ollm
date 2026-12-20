@@ -214,7 +214,7 @@ main() {
   done
 
   if $list; then
-    command -v jq >/dev/null 2>&1 || die "jq is required (brew install jq — it's in the Brewfile)"
+    command -v jq >/dev/null 2>&1 || die "jq is required (mise install jq)"
     list_models
     return 0
   fi
@@ -224,7 +224,7 @@ main() {
     [ -z "$image" ] || usage_err "--tools and --image cannot be combined"
     [ -d "$tools_root" ] || usage_err "--tools-root is not a directory: $tools_root"
   else
-    command -v jq >/dev/null 2>&1 || die "jq is required (brew install jq — it's in the Brewfile)"
+    command -v jq >/dev/null 2>&1 || die "jq is required (mise install jq)"
   fi
 
   # Prompt = joined args, then piped stdin after a blank line. Reading a non-TTY
