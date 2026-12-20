@@ -292,6 +292,11 @@ def test_multipackage_carrier_version_removal_empty_old_string_and_warn_fallthro
     # Editing widget while keeping its own 2.0.0 version → allowed (not compared against "." 1.0.0).
     assert guard.decide(_claude_edit(widget_py, 'name = "w"', 'name = "widget"')) == ("allow", "")
 
+    # Editing root pyproject.toml while keeping "." 1.0.0 → allowed (widget doesn't alias root).
+    root_py = repo / "pyproject.toml"
+    root_py.write_text('[project]\nname = "root"\nversion = "1.0.0"\n', encoding="utf-8")
+    assert guard.decide(_claude_edit(root_py, 'name = "root"', 'name = "root2"')) == ("allow", "")
+
     # Removing static version from a managed carrier → denied.
     rem_action, _ = guard.decide(
         _claude_edit(widget_py, 'version = "2.0.0"', 'dynamic = ["version"]')
@@ -300,7 +305,7 @@ def test_multipackage_carrier_version_removal_empty_old_string_and_warn_fallthro
 
     # Claude Edit creating a new pyproject.toml with empty old_string still trips duplicate guard.
     (repo / "ruff.toml").write_text("line-length = 100\n", encoding="utf-8")
-    root_py = repo / "pyproject.toml"
+    root_py.unlink()
     dup_action, _ = guard.decide(
         _claude_edit(root_py, "", '[project]\nversion = "1.0.0"\n[tool.ruff]\n')
     )
