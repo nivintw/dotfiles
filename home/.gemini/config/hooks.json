@@ -1,0 +1,15 @@
+{
+  "guard-edits": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.agents/hooks/guard_edits.py\" ] || PATH=\"$HOME/.local/bin:$PATH\" uv run --quiet --script \"$HOME/.agents/hooks/guard_edits.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

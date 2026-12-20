@@ -12,6 +12,8 @@
 # --- our additions ---
 \.DS_Store
 \._.*
+__pycache__
+\.py[co]$
 
 # --- stow's built-in defaults (kept, since this file overrides them) ---
 RCS

@@ -59,6 +59,17 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$HOME/.agents/hooks/guard_edits.py\" ] || PATH=\"$HOME/.local/bin:$PATH\" uv run --quiet --script \"$HOME/.agents/hooks/guard_edits.py\""
+          }
+        ]
+      }
     ]
   },
   "effortLevel": "high",
