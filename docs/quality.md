@@ -129,10 +129,8 @@ exercise.
 
 The repo is **REUSE 3.3** compliant. Every file that can carry a comment gets an
 SPDX header, maintained by **hawkeye** from a single templated source; the
-handful that can't (strict JSON, the binary iTerm plist, generated lockfiles) —
-plus `docs/llms.txt` / `docs/llms-full.txt`, which technically could but a header
-would break the llms.txt spec's first-line-is-the-title contract — are annotated
-in `REUSE.toml` instead. In the prek gate the two are complementary, not
+handful that can't (strict JSON, the binary iTerm plist, generated lockfiles)
+are annotated in `REUSE.toml` instead. In the prek gate the two are complementary, not
 redundant: **hawkeye** adds/formats headers while **reuse** verifies overall
 compliance; in CI both run in check-only mode and fail on drift.
 

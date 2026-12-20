@@ -36,7 +36,7 @@ jobs:
     # Astro site. The shared Renovate config disables updates to this pin until that migration.
     uses: nivintw/repo-management/.github/workflows/docs.yml@e1949b798ee87018f16e1a41253ff36cf34f3b98 # v1.7.0
     with:
-      # mkdocs.yml enables the git-revision-date-localized and llmstxt plugins
-      # (nivintw/repo-management#94, #97) — neither ships with mkdocs-material, so both
-      # need to be installed alongside it at build time.
-      extra-packages: mkdocs-git-revision-date-localized-plugin mkdocs-llmstxt
+      # mkdocs.yml enables the git-revision-date-localized plugin
+      # (nivintw/repo-management#94) — it doesn't ship with mkdocs-material, so it
+      # needs to be installed alongside it at build time.
+      extra-packages: mkdocs-git-revision-date-localized-plugin

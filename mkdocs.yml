@@ -102,20 +102,6 @@ plugins:
   # Homebrew's libcairo on macOS, so this can only be verified on the Linux CI build, not
   # a local `mkdocs build`.
   - social
-  # Publishes an llms.txt (per https://llmstxt.org/) so LLM tooling can fetch the docs
-  # directly instead of scraping themed HTML (nivintw/repo-management#97). `sections`
-  # mirrors the nav placeholder below (just `Home: index.md`) — like nav, the real
-  # per-page listing is authored per repo by the generate-docs skill, not here.
-  - llmstxt:
-      sections:
-        Documentation:
-          - index.md
-          - getting-started.md
-          - architecture.md
-          - stack.md
-          - commands.md
-          - quality.md
-          - security.md
 
 # Fleet-general baseline only — each entry earns its place with real content it enables,
 # not just because Material supports it (no mermaid custom_fences here; pymdownx.emoji is
@@ -176,8 +162,6 @@ markdown_extensions:
 exclude_docs: |
   superpowers/
   includes/
-  llms.txt
-  llms-full.txt
   .nojekyll
 
 # MkDocs 1.5+'s own validation checks, made explicit rather than left to its undocumented
