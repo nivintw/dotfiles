@@ -159,7 +159,7 @@ def _github_pat() -> str:
 
 
 def write_user_settings(ctx: InstallContext) -> None:
-    """Generate ``~/.claude/settings.json`` from the Claude baseline ⊕ machine-local overlay."""
+    """Generate ``~/.claude/settings.json`` and claude-hud config from baselines ⊕ overlays."""
     generate_settings(
         ctx,
         SettingsSpec(
@@ -167,6 +167,15 @@ def write_user_settings(ctx: InstallContext) -> None:
             overlay_path=config_dir() / "claude_settings.local.json",
             output_path=Path.home() / ".claude" / "settings.json",
             label="Claude settings",
+        ),
+    )
+    generate_settings(
+        ctx,
+        SettingsSpec(
+            baseline_path=DOTFILES / "claude_hud_config.json",
+            overlay_path=config_dir() / "claude_hud_config.local.json",
+            output_path=Path.home() / ".claude" / "plugins" / "claude-hud" / "config.json",
+            label="claude-hud config",
         ),
     )
 

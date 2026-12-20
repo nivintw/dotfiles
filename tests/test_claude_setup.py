@@ -129,11 +129,12 @@ def _setup(
     *,
     mcp_json: dict | None = None,
     settings_json: dict | None = None,
+    hud_json: dict | None = None,
 ) -> Path:
     """Wire DOTFILES, HOME, commands.which, and PAT env vars; return the fake repo root.
 
-    Creates ``tmp_path/repo`` with the given MCP and settings baselines. Sets HOME to
-    ``tmp_path/home``. Default ``commands.which`` returns a path for "claude" and None for
+    Creates ``tmp_path/repo`` with the given MCP, settings, and claude-hud baselines. Sets HOME
+    to ``tmp_path/home``. Default ``commands.which`` returns a path for "claude" and None for
     everything else — override it after this call when a test needs different behaviour.
     Clears all three GitHub PAT env vars so tests start clean.
     """
@@ -143,6 +144,8 @@ def _setup(
     (tmp_repo / "claude_mcp.json").write_text(json.dumps(mcp_data), encoding="utf-8")
     settings_data = settings_json if settings_json is not None else {}
     (tmp_repo / "claude_settings.json").write_text(json.dumps(settings_data), encoding="utf-8")
+    hud_data = hud_json if hud_json is not None else {}
+    (tmp_repo / "claude_hud_config.json").write_text(json.dumps(hud_data), encoding="utf-8")
     monkeypatch.setattr(claude_setup, "DOTFILES", tmp_repo)
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
@@ -870,3 +873,30 @@ def test_settings_write_failure_warns_not_crash(
     assert any("couldn't write ~/.claude/settings.json" in w for w in ctx.ui.warnings)
     overlay_path = tmp_path / "home" / ".config" / "dotfiles" / "claude_settings.local.json"
     assert overlay_path.exists(), "overlay must be written before settings write fails"
+
+
+def test_claude_hud_config_materialized_and_accrues_live_drift(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """write_user_settings generates ~/.claude/plugins/claude-hud/config.json and folds drift."""
+    baseline = {"display": {"showTools": True, "sevenDayThreshold": 0}}
+    _setup(monkeypatch, tmp_path, hud_json=baseline)
+    hud_path = tmp_path / "home" / ".claude" / "plugins" / "claude-hud" / "config.json"
+    hud_path.parent.mkdir(parents=True)
+    hud_path.write_text(
+        json.dumps({"display": {"showTools": True, "sevenDayThreshold": 0, "showAgents": False}}),
+        encoding="utf-8",
+    )
+    ctx, _ = _ctx()
+
+    claude_setup.write_user_settings(ctx)
+
+    written = json.loads(hud_path.read_text(encoding="utf-8"))
+    assert written == {"display": {"showTools": True, "sevenDayThreshold": 0, "showAgents": False}}
+    overlay = json.loads(
+        (tmp_path / "home" / ".config" / "dotfiles" / "claude_hud_config.local.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert overlay == {"display": {"showAgents": False}}
