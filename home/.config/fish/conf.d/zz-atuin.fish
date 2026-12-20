@@ -9,7 +9,7 @@
 # LAST ensures atuin wins Ctrl+R. fzf.fish keeps its other bindings (Ctrl+Alt+*).
 #
 # HOW TO REMOVE IT (if you miss fzf.fish's history UI):
-#   1. brew uninstall atuin
+#   1. remove atuin from ~/.config/mise/config.toml (and run `mise prune`)
 #   2. delete this file (home/.config/fish/conf.d/zz-atuin.fish) and re-stow
 #   3. fzf.fish reclaims Ctrl+R automatically on next shell start
 #   (History DB lives at ~/.local/share/atuin — delete it too for a clean wipe.)

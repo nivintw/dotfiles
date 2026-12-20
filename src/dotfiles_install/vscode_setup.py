@@ -38,7 +38,7 @@ def _ripgrep_overlay_addition(ctx: InstallContext) -> dict[str, JSONValue]:
     if rg is None:
         ctx.ui.warn(
             "rg not found on PATH — todo-tree's ripgrep lookup will likely fail (expected "
-            "ripgrep from the core Brewfile; re-run brew bundle or check PATH)",
+            "ripgrep from mise; re-run `mise install` or check PATH)",
         )
         return {}
     return {_RIPGREP_KEY: rg}

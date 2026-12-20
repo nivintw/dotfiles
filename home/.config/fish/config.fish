@@ -9,13 +9,9 @@ if test "$TERM_PROGRAM" = vscode
     end
 end
 
-# Guard each init on its tool being present so a machine without zoxide/direnv
+# Guard each init on its tool being present so a machine without zoxide
 # (e.g. a fresh clone, mid-bootstrap) doesn't spew "command not found" per shell.
 command -q zoxide; and zoxide init fish | source
 
-# -------------- Configure direnv for Python virtual environments --------------
-# https://direnv.net/docs/hook.html
-if command -q direnv
-    direnv hook fish | source
-    set -g direnv_fish_mode eval_on_arrow
-end
+# Ensure op (1Password CLI) biometric unlock works in iTerm2.
+set -gx OP_BIOMETRIC_UNLOCK_ENABLED true

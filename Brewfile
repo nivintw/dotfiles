@@ -28,27 +28,25 @@
 # ---------------------------------------------------------------------------
 # Taps (third-party formula/cask sources)
 # ---------------------------------------------------------------------------
-tap "terraform-linters/tap"   # Source for the tflint cask below
-tap "cirruslabs/cli"          # Source for tart (VM smoke-test harness)
+tap "openai/tools"            # Source for tart (VM smoke-test harness; moved from cirruslabs/cli)
 
 # ===========================================================================
 # Formulae (CLI tools)
+# Runtimes and standalone single-binary CLIs live in home/.config/mise/config.toml.
+# Homebrew keeps macOS-only tools, login shells, OS/C-linked packages, and tools
+# without prebuilt macOS arm64 GitHub Releases (eza, btop, jless) or needed before
+# stow/mise runs (fzf).
 # ===========================================================================
 
 # --- Shell & navigation ----------------------------------------------------
-brew "atuin"            # SQLite shell history w/ search (rebinds Ctrl+R; see conf.d/zz-atuin.{fish,zsh})
-brew "bash"             # Modern Bash 5.x (Apple ships 3.2); also a dep of direnv
-brew "direnv"           # Load/unload environment variables based on $PWD
+brew "bash"             # Modern Bash 5.x (Apple ships 3.2)
 brew "fish"             # The shell. A brew upgrade can disturb an open session until restart.
-brew "fzf"              # Command-line fuzzy finder
-brew "starship"         # Cross-shell prompt (fish uses Tide/Fisher instead; zsh uses this)
-brew "zoxide"           # Smarter cd that learns your habits
+brew "fzf"              # Command-line fuzzy finder (also powers Phase 1 interactive bundle picker)
 brew "zsh"              # Opt-in login shell, Homebrew-managed like fish (Linux's system zsh
                         # can be much older than macOS's own current build)
 
 # --- Terminal & remote sessions --------------------------------------------
 brew "asciinema"        # Record and share terminal sessions
-brew "agg"              # Convert asciinema recordings (asciicasts) to animated GIFs
 brew "tmux"             # Terminal multiplexer
 
 # --- Dotfiles bootstrap & macOS management ---------------------------------
@@ -60,57 +58,33 @@ brew "duti"             # Set default apps for file types / URL schemes
 brew "mas"              # Mac App Store CLI — drives the `mas` apps in the opt-in bundles
 brew "pam-reattach"     # Makes Touch ID sudo work inside tmux (see install.sh sudo_local)
 end
+brew "mise"             # Version-pinned runtime/CLI manager + env activation (see ~/.config/mise/config.toml)
 brew "stow"             # Symlink farm manager — deploys this dotfiles repo into $HOME
-brew "topgrade"         # One command to update brew + mas + uv + fisher + more
+brew "topgrade"         # One command to update brew + mise + mas + uv + fisher + more
 
 # --- Modern CLI file & text tools ------------------------------------------
-brew "bat"              # cat(1) clone with syntax highlighting and Git integration
-brew "eza"              # Modern ls with a git-status column and icons
-brew "fd"               # Simple, fast, user-friendly alternative to find
-brew "glow"             # Terminal markdown renderer
-brew "jless"            # Interactive collapsible JSON/YAML viewer (pairs with jq)
-brew "jq"               # Lightweight, flexible command-line JSON processor
-brew "ripgrep"          # Fast recursive grep (rg) — the natural companion to fd/fzf/bat
-brew "sd"               # Intuitive find-and-replace (sane sed)
+brew "eza"              # Modern ls with git-status & icons (no macOS binaries on upstream GitHub Releases)
+brew "jless"            # Interactive collapsible JSON/YAML viewer (no Apple Silicon GitHub Release binary)
 brew "tree"             # Display directories as trees
 
 # --- Git & version control -------------------------------------------------
-brew "difftastic"       # Structural (AST-aware) diff; used as `git difftool`
-brew "gh"               # GitHub command-line tool
 brew "git"              # Distributed revision control system
-brew "git-delta"        # Syntax-highlighting pager for git diff/log/show
 brew "git-filter-repo"  # Fast history rewriting / secret removal
 brew "git-lfs"          # Git Large File Storage — run `git lfs install` once after install
 
 # --- Code quality & dev tooling --------------------------------------------
 brew "bats-core"        # Bash automated testing system
-brew "gitleaks"         # Secret scanner (pre-commit hook; see .pre-commit-config.yaml)
-brew "hadolint"         # Smarter Dockerfile linter
-brew "hawkeye"          # SPDX license-header formatter (pre-commit; REUSE compliance)
-brew "hyperfine"        # Command-line benchmarking tool
 brew "kcov"             # Shell line-coverage for the bats suite (CI reports it; macOS support is limited)
-brew "osv-scanner"      # Dependency CVE scanner (pre-commit hook; see .pre-commit-config.yaml)
-brew "shellcheck"       # Static analysis for shell scripts
-brew "taplo"            # TOML toolkit
 # tart runs on the Apple-Silicon macOS host (Virtualization.framework); macOS-only formula.
 if OS.mac?
-brew "cirruslabs/cli/tart" # Boot macOS/Linux VMs on Apple Silicon — drives scripts/vm-smoke.sh
+brew "openai/tools/tart" # Boot macOS/Linux VMs on Apple Silicon — drives scripts/vm-smoke.sh
 end
-brew "typos-cli"        # Source-code spell checker
-
-# --- Languages & runtimes --------------------------------------------------
-brew "node"             # JS runtime — powers npx-based MCP servers (context7, playwright)
-
-# --- Containers & Kubernetes -----------------------------------------------
-brew "k9s"              # Kubernetes CLI to manage your clusters in style
-brew "lazydocker"       # TUI for Docker / Compose
-brew "trivy"            # Vulnerability/misconfig scanner
 
 # --- Networking ------------------------------------------------------------
 brew "wget"             # Internet file retriever
 
 # --- System monitoring & disk ----------------------------------------------
-brew "btop"             # Resource monitor — CPU/mem/disk/net graphs (replaces htop)
+brew "btop"             # Resource monitor — CPU/mem/disk/net graphs (no macOS GitHub Release binaries)
 brew "ncdu"             # Interactive disk-usage explorer
 
 # --- Misc utilities --------------------------------------------------------
@@ -146,7 +120,6 @@ cask "google-chrome"         # Google Chrome
 cask "claude"                # Claude Desktop
 cask "ollama-app"            # Ollama.app — local LLM runner (menu-bar GUI; self-updates, by choice)
 cask "rancher"               # Rancher Desktop (container runtime)
-cask "tflint"                # Terraform linter (from terraform-linters/tap)
 
 # --- Productivity & notes --------------------------------------------------
 cask "obsidian"              # Second-brain / notes
@@ -232,7 +205,7 @@ vscode "bierner.emojisense"                   # Emoji autocomplete
 vscode "simonguo.vscode-markdown-table-sort"  # Sort Markdown tables
 
 # Shell, tests & spelling
-vscode "timonwong.shellcheck"                   # ShellCheck in the editor (uses the brew shellcheck)
+vscode "timonwong.shellcheck"                   # ShellCheck in the editor (uses mise shellcheck shim)
 vscode "jetmartin.bats"                         # Bats test syntax (you have bats-core in brew)
 vscode "tekumara.typos-vscode"                  # typos in the editor (matches your ~/.typos.toml)
 vscode "streetsidesoftware.code-spell-checker"  # Dictionary spell-check (broader than typos; catches novel misspellings)
@@ -244,7 +217,7 @@ vscode "jeff-hykin.better-dockerfile-syntax"          # Finer Dockerfile colorin
 vscode "ms-azuretools.vscode-containers"              # Container Tools
 vscode "ms-kubernetes-tools.vscode-kubernetes-tools"  # Kubernetes manifests / clusters
 vscode "hashicorp.terraform"                          # Terraform language support
-vscode "exiasr.hadolint"                              # Dockerfile linter (uses the brew hadolint binary)
+vscode "exiasr.hadolint"                              # Dockerfile linter (uses mise hadolint shim)
 vscode "XargsUK.checkov-prismaless"                   # Checkov IaC scanning, Prisma-free fork
 
 # Cloud & AWS

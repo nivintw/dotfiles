@@ -38,7 +38,9 @@ if TYPE_CHECKING:
 # so there's nothing for stow to clear a path for.
 MANAGED_FILES: tuple[str, ...] = (
     ".config/atuin/config.toml",  # atuin writes a default on first run
+    ".config/mise/config.toml",  # mise use/set writes a global config before stow
     ".config/topgrade.toml",  # topgrade --edit-config seeds a default
+    ".gemini/config/hooks.json",  # user/Antigravity may have a pre-existing hooks file
 )
 
 # The prek shim marker: prek writes this into every hook it generates, so it identifies a

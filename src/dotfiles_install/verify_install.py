@@ -157,6 +157,7 @@ _UFW_CONF = Path("/etc/ufw/ufw.conf")
 _KEY_LINKS = (
     ".gitconfig",
     ".config/fish/config.fish",
+    ".config/mise/config.toml",
     ".zshenv",  # sets ZDOTDIR — without it, .config/zsh/.zshrc below is unreachable
     ".config/zsh/.zshrc",
     ".claude/CLAUDE.md",
@@ -247,7 +248,10 @@ def iter_records(dotfiles: Path, *, core: bool) -> Iterator[Record]:
     if target != OS.WSL:
         yield _firewall_record()
     yield from _symlink_records(dotfiles)
+    yield _mise_record()
+    yield _local_bin_python_shadow_record()
     yield _settings_record()
+    yield _claude_hud_config_record()
     yield _gitconfig_include_record()
     yield _prepush_hook_record(dotfiles)
 
@@ -506,6 +510,30 @@ def _symlink_records(dotfiles: Path) -> Iterator[Record]:
         )
 
 
+def _mise_record() -> Record:
+    """OK when mise is on PATH and every tool pinned in ~/.config/mise/config.toml is installed."""
+    if commands.which("mise") is None:
+        return ("BAD", "mise not on PATH (re-run brew bundle or check PATH)")
+    result = commands.run(["mise", "-C", str(Path.home()), "ls", "--missing"], capture=True)
+    missing = (result.stdout or "").strip()
+    if result.returncode != 0:
+        return ("BAD", "mise ls --missing failed (check ~/.config/mise/config.toml)")
+    if missing:
+        names = ", ".join(line.split()[0] for line in missing.splitlines() if line.strip())
+        return ("BAD", f"mise tools missing ({names}) — run `mise install`")
+    return ("OK", "mise tools installed")
+
+
+def _local_bin_python_shadow_record() -> Record:
+    """OK when no stray ~/.local/bin/python shim masks mise / .venv/bin on PATH."""
+    stray = Path.home() / ".local" / "bin" / "python"
+    return _record(
+        f"no stray {tilde(stray)} shadowing mise/.venv",
+        f"stray {tilde(stray)} shadows mise and .venv/bin — remove it",
+        passed=not stray.exists() and not stray.is_symlink(),
+    )
+
+
 def _settings_record() -> Record:
     """OK when the generated Claude settings file is a valid JSON object."""
     settings = Path.home() / ".claude" / "settings.json"
@@ -513,6 +541,16 @@ def _settings_record() -> Record:
         f"{tilde(settings)} is valid JSON",
         f"{tilde(settings)} missing or not a JSON object",
         passed=is_json_object(settings),
+    )
+
+
+def _claude_hud_config_record() -> Record:
+    """OK when the generated claude-hud config file is a valid JSON object."""
+    hud = Path.home() / ".claude" / "plugins" / "claude-hud" / "config.json"
+    return _record(
+        f"{tilde(hud)} is valid JSON",
+        f"{tilde(hud)} missing or not a JSON object",
+        passed=is_json_object(hud),
     )
 
 

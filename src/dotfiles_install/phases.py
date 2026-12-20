@@ -9,8 +9,8 @@ block** (phase 3) — the one that acquires and drops a sudo ticket — not mere
 may invoke sudo": phase 1 also makes an optional ``sudo`` call (the pre-bundle Touch-ID enable)
 yet is not ``privileged``. :data:`REGISTRY` mirrors ``install.sh``'s original phases 0-17, plus
 phase 17 (VS Code settings) added after the bash port completed, plus phase 2 (login-shell
-selection, #35) inserted between the brew bundle and the privileged block — every phase from
-there on shifted up by one — so the registry now runs 0-19.
+selection, #35) inserted between the brew bundle and the privileged block, plus phase 6
+(mise tools, #236) inserted after overlays — so the registry now runs 0-20.
 Every phase now carries a ``run`` callable and **executes real work** — the port is complete
 (#67-#72) and this registry, driven by ``dotfiles-install``, is the installer; ``install.sh`` is
 a thin stub that hands off to it.
@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING
 from dotfiles_install.bootstrap import bootstrap_toolchain
 from dotfiles_install.brew_bundle import install_packages
 from dotfiles_install.claude_setup import register_mcp_servers, write_user_settings
+from dotfiles_install.mise_setup import install_mise_tools
 from dotfiles_install.ollama import install_ollama_models
 from dotfiles_install.os_detect import OS, current_os
 from dotfiles_install.overlays import seed_overlays
@@ -94,6 +95,7 @@ _UNNUMBERED: tuple[Phase, ...] = (
     ),
     Phase("dotfiles symlinks (stow)", _ALL, run=stow_dotfiles),
     Phase("Machine-local overlay files", _ALL, run=seed_overlays),
+    Phase("mise runtimes & CLI tools", _ALL, run=install_mise_tools),
     Phase("Fish plugins (fisher)", _ALL, run=install_fish_plugins),
     Phase("tmux plugins (TPM)", _ALL, run=install_tmux_plugins),
     Phase("atuin history import", _ALL, run=import_atuin_history),

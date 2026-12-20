@@ -82,6 +82,38 @@ def test_fish_plugins_failure_warns(monkeypatch: pytest.MonkeyPatch) -> None:
     assert any("fisher bootstrap failed" in w for w in ctx.ui.warnings)
 
 
+def test_fisher_script_exits_nonzero_on_update_failure_and_strips_direnv(tmp_path: Path) -> None:
+    """_FISHER_SCRIPT propagates `fisher update` failure and strips direnv from Tide vars."""
+    env = {**os.environ, "HOME": str(tmp_path), "XDG_CONFIG_HOME": str(tmp_path / ".config")}
+    # Failure in `fisher update` must NOT be masked by the trailing Tide cleanup loop.
+    fail_script = "function fisher; return 42; end\n" + post_stow._FISHER_SCRIPT
+    fail_res = subprocess.run(
+        ["fish", "-c", fail_script],
+        check=False,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert fail_res.returncode != 0
+
+    # Successful `fisher update` strips direnv from universal Tide prompt lists.
+    ok_script = (
+        "function fisher; return 0; end\n"
+        "set -U tide_right_prompt_items status direnv time\n"
+        + post_stow._FISHER_SCRIPT
+        + "printf '%s\\n' $tide_right_prompt_items\n"
+    )
+    ok_res = subprocess.run(
+        ["fish", "-c", ok_script],
+        check=False,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert ok_res.returncode == 0
+    assert ok_res.stdout.splitlines() == ["status", "time"]
+
+
 # --- install_tmux_plugins (phase 6) -----------------------------------------------------------
 
 

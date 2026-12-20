@@ -2,7 +2,8 @@
 
 The headline tools, by role — the shell, terminal, package managers, editor, and
 AI tooling this repo provisions, plus the few behavior notes worth knowing. The full
-list lives in the [`Brewfile`](https://github.com/nivintw/dotfiles/blob/main/Brewfile)
+list lives in the [`Brewfile`](https://github.com/nivintw/dotfiles/blob/main/Brewfile),
+[`home/.config/mise/config.toml`](https://github.com/nivintw/dotfiles/blob/main/home/.config/mise/config.toml),
 and [`uv_tools.txt`](https://github.com/nivintw/dotfiles/blob/main/uv_tools.txt).
 
 ## Shell
@@ -66,10 +67,23 @@ during the bootstrap on every OS.
 
 ### :material-beer: [Homebrew](https://brew.sh)
 
-Formulae, GUI casks, and fonts — all declared in the `Brewfile`, installed with
-`brew bundle`. On Linux/WSL2, `install.sh` self-bootstraps Homebrew's own Linux build
+GUI casks, fonts, login shells (`fish`, `zsh`, `bash`), `mise` itself, macOS-only tools,
+and OS/C-linked packages (plus the few CLIs without prebuilt macOS arm64 GitHub Releases:
+`eza`, `btop`, `jless`) — all declared in the `Brewfile`, installed with `brew bundle`.
+On Linux/WSL2, `install.sh` self-bootstraps Homebrew's own Linux build
 (`/home/linuxbrew/.linuxbrew`) the same way; Homebrew's Linux build has no cask support,
 so `--core` (formulae only, casks stripped) is required there, not just preferred.
+
+### :material-layers: [mise](https://mise.jdx.dev/)
+
+Version-pinned runtimes (`node`), standalone single-binary CLIs (`atuin`, `bat`, `delta`,
+`difftastic`, `fd`, `gh`, `gitleaks`, `glow`, `hadolint`, `hawkeye`, `hyperfine`, `jq`,
+`k9s`, `lazydocker`, `osv-scanner`, `prek`, `ripgrep`, `sd`, `shellcheck`, `starship`,
+`step`, `taplo`, `tflint`, `trivy`, `typos`, `zoxide`, `agg`), and per-directory
+environment activation (`python.uv_venv_auto = "source"` replaces `direnv` across every
+`uv` repo). Configured in `home/.config/mise/config.toml` and kept current by Renovate;
+interactive shells activate live hooks while non-interactive shells, IDEs, and AI hooks
+resolve stable binaries through `~/.local/share/mise/shims`.
 
 ### :material-flash: [uv](https://docs.astral.sh/uv/)
 
@@ -81,7 +95,6 @@ Python toolchain and CLI tools (`uv tool install` from `uv_tools.txt`):
 [copier](https://copier.readthedocs.io/),
 [jc](https://github.com/kellyjonbrazil/jc),
 [playwright](https://playwright.dev/python/),
-[prek](https://github.com/j178/prek),
 [reuse](https://reuse.software/),
 [rumdl](https://github.com/rvben/rumdl),
 [serena](https://github.com/oraios/serena) (self-hosted MCP server, pinned to a commit SHA),
@@ -118,11 +131,18 @@ so they install with everything else.
 
 ## AI tooling
 
-### [Claude Code](https://github.com/anthropics/claude-code)
+### [Claude Code](https://github.com/anthropics/claude-code) & Antigravity
 
-Installed via the native, self-updating installer (chosen over a brew cask precisely so it
-stays current). MCP servers are declared in `claude_mcp.json` and registered at install
-time.
+Claude Code is installed via the native, self-updating installer (chosen over a brew cask
+precisely so it stays current). MCP servers (`claude_mcp.json`), user settings
+(`claude_settings.json`), and `claude-hud` display preferences (`claude_hud_config.json`)
+are managed at install time.
+
+A single global PEP 723 `PreToolUse` edit-guard hook (`home/.agents/hooks/guard_edits.py`)
+is wired into both **Claude Code** (`claude_settings.json`) and **Antigravity**
+(`home/.gemini/config/hooks.json`) — blocking accidental hand-edits to managed root files
+(`uv.lock`, `mise.lock`, `CHANGELOG.md`, `.copier-answers.yml`, `LICENSES/**`),
+release-please version drift, and duplicate `[tool.*]` tables in `pyproject.toml`.
 
 ### [Ollama](https://ollama.com/) — a local role fleet for GitLens & Claude offload
 

@@ -332,5 +332,5 @@ repos:
         entry: bash -c 'if command -v tart >/dev/null 2>&1; then exec scripts/vm-smoke.sh; else echo "vm-smoke skipped — tart not installed"; fi'
         language: system
         stages: [pre-push]
-        files: '^(install\.sh|macos\.sh|dock\.sh|scripts/vm-smoke\.sh|src/dotfiles_install/.*|Brewfile|Brewfile\.d/.*|pyproject\.toml|uv\.lock)$'
+        files: '^(install\.sh|macos\.sh|dock\.sh|scripts/vm-smoke\.sh|src/dotfiles_install/.*|Brewfile|Brewfile\.d/.*|home/\.config/mise/.*|pyproject\.toml|uv\.lock)$'
         pass_filenames: false
