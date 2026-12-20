@@ -7,6 +7,23 @@ SPDX-License-Identifier: MIT
 
 <!-- release-please prepends new releases above; entries below predate the release-please migration. -->
 
+## [1.26.0](https://github.com/nivintw/dotfiles/compare/v1.25.1...v1.26.0) (2026-12-20)
+
+
+### Features
+
+* Add global multi-harness PreToolUse edit-guard hook ([8f35a44](https://github.com/nivintw/dotfiles/commit/8f35a448da20867836a9a3324943c6e24c040116)), closes [#237](https://github.com/nivintw/dotfiles/issues/237)
+* Adopt mise, migrate tart tap, and refresh configs and docs ([53eb2a3](https://github.com/nivintw/dotfiles/commit/53eb2a3cf57d5aabd8cf5c0994e47701d002e845)), closes [#236](https://github.com/nivintw/dotfiles/issues/236) [#172](https://github.com/nivintw/dotfiles/issues/172)
+* Auto-adopt pre-existing mise config into config.local.toml ([6be930f](https://github.com/nivintw/dotfiles/commit/6be930f624eaee6432bbfeb3a566fa2ceaf27087))
+* Generate Antigravity hooks.json via baseline and overlay merge ([f1307b5](https://github.com/nivintw/dotfiles/commit/f1307b529525cfb5f361d558e9df6e140987808f))
+* Track claude-hud config via baseline and local overlay ([e325d8c](https://github.com/nivintw/dotfiles/commit/e325d8cb855fdab53667920e69cca4b5f6e0fa32)), closes [#173](https://github.com/nivintw/dotfiles/issues/173)
+
+
+### Bug Fixes
+
+* Address Copilot review and CI findings ([acd4cea](https://github.com/nivintw/dotfiles/commit/acd4cea5cf74b2a3dae378e58a6a3fe95f27db32))
+* Avoid extra-files package aliasing and prune live stale rg path ([1a79321](https://github.com/nivintw/dotfiles/commit/1a79321d1592ff6f59a6799f62bc611d66916669))
+
 ## [1.25.1](https://github.com/nivintw/dotfiles/compare/v1.25.0...v1.25.1) (2026-11-19)
 
 
