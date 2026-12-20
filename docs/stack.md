@@ -142,8 +142,9 @@ precisely so it stays current). MCP servers (`claude_mcp.json`), user settings
 are managed at install time.
 
 A single global PEP 723 `PreToolUse` edit-guard hook (`home/.agents/hooks/guard_edits.py`)
-is wired into both **Claude Code** (`claude_settings.json`) and **Antigravity**
-(`home/.gemini/config/hooks.json`) — blocking accidental hand-edits to managed root files
+is wired into both **Claude Code** (`claude_settings.json` → `~/.claude/settings.json`) and
+**Antigravity** (`gemini_hooks.json` → `~/.gemini/config/hooks.json`, both baseline ⊕ overlay
+merged) — blocking accidental hand-edits to managed root files
 (`uv.lock`, `mise.lock`, `CHANGELOG.md`, `.copier-answers.yml`, `LICENSES/**`),
 release-please version drift, and duplicate `[tool.*]` tables in `pyproject.toml`.
 

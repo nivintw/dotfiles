@@ -599,6 +599,9 @@ def _healthy_repo_and_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> P
     hud_cfg = home / ".claude" / "plugins" / "claude-hud" / "config.json"
     hud_cfg.parent.mkdir(parents=True, exist_ok=True)
     hud_cfg.write_text('{"display":{"sevenDayThreshold":0}}\n', encoding="utf-8")
+    gemini_hooks = home / ".gemini" / "config" / "hooks.json"
+    gemini_hooks.parent.mkdir(parents=True, exist_ok=True)
+    gemini_hooks.write_text('{"guard-edits":{}}\n', encoding="utf-8")
     return repo
 
 
@@ -606,15 +609,15 @@ def test_iter_records_all_ok_on_healthy_machine(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A fully set-up machine yields only OK records (the sixteen baseline checks)."""
+    """A fully set-up machine yields only OK records (the seventeen baseline checks)."""
     repo = _healthy_repo_and_home(tmp_path, monkeypatch)
     monkeypatch.setattr(commands, "which", lambda name: f"/usr/local/bin/{name}")
     _all_probes(monkeypatch, healthy=True)
     records = list(verify_install.iter_records(repo, core=False))
     bad = [msg for status, msg in records if status == "BAD"]
     # brew, login, touch-id, firewall, 6 symlinks, mise, python-shadow, settings, hud,
-    # gitconfig, pre-push
-    expected_checks = 16
+    # gemini-hooks, gitconfig, pre-push
+    expected_checks = 17
     assert bad == []
     assert len(records) == expected_checks
     assert ("OK", "no pre-push hook installed (opt-in; nothing else owns it)") in records
@@ -905,7 +908,7 @@ def test_iter_records_linux_shape(
     records = list(verify_install.iter_records(repo, core=False))
     bad = [msg for status, msg in records if status == "BAD"]
     assert bad == []
-    expected_checks = 15  # the macOS sixteen, minus Touch ID
+    expected_checks = 16  # the macOS seventeen, minus Touch ID
     assert len(records) == expected_checks
     assert any("ufw firewall active" in msg for _s, msg in records)
     assert not any("Touch ID" in msg for _s, msg in records)
@@ -929,13 +932,14 @@ def test_iter_records_flags_stray_local_bin_python_and_missing_hud_config(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A stray ~/.local/bin/python shim or missing claude-hud config yields BAD records."""
+    """A stray python shim or missing claude-hud / gemini hooks config yields BAD records."""
     repo = _healthy_repo_and_home(tmp_path, monkeypatch)
     home = tmp_path / "home"
     stray = home / ".local" / "bin" / "python"
     stray.parent.mkdir(parents=True, exist_ok=True)
     stray.write_text("#!/bin/sh\n", encoding="utf-8")
     (home / ".claude" / "plugins" / "claude-hud" / "config.json").unlink()
+    (home / ".gemini" / "config" / "hooks.json").unlink()
     monkeypatch.setattr(commands, "which", lambda name: f"/usr/local/bin/{name}")
     _all_probes(monkeypatch, healthy=True)
 
@@ -943,6 +947,7 @@ def test_iter_records_flags_stray_local_bin_python_and_missing_hud_config(
     bad = [msg for status, msg in records if status == "BAD"]
     assert any("~/.local/bin/python" in msg for msg in bad)
     assert any("claude-hud/config.json" in msg for msg in bad)
+    assert any(".gemini/config/hooks.json" in msg for msg in bad)
 
 
 def test_mise_record_flags_missing_binary_and_missing_tools(
@@ -979,7 +984,7 @@ def test_iter_records_wsl_omits_the_firewall_record(
     records = list(verify_install.iter_records(repo, core=False))
     bad = [msg for status, msg in records if status == "BAD"]
     assert bad == []
-    expected_checks = 14  # the macOS sixteen, minus Touch ID and the firewall
+    expected_checks = 15  # the macOS seventeen, minus Touch ID and the firewall
     assert len(records) == expected_checks
     assert not any("firewall" in msg for _s, msg in records)
 

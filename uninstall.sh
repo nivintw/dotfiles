@@ -381,7 +381,7 @@ tier4_report() {
 
   # User-authored, machine-local data — never deleted.
   rec_left "machine-local config under ~/.config/dotfiles/ and ~/.config/mise/config.local.toml — your data; left in place"
-  rec_left "the generated ~/.claude/settings.json and ~/.claude/plugins/claude-hud/config.json — left in place"
+  rec_left "the generated ~/.claude/settings.json, ~/.claude/plugins/claude-hud/config.json, and ~/.gemini/config/hooks.json — left in place"
   # Surface any pre-stow backups the installer made of YOUR divergent files.
   local bak found=0
   for bak in "$HOME/Library/Application Support/Code/User/settings.json".pre-stow.bak* \

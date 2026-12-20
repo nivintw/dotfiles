@@ -264,8 +264,8 @@ def test_claude_baseline_settings_hooks_point_at_executable_scripts() -> None:
 
 
 def test_gemini_hooks_json_points_at_existing_scripts() -> None:
-    """Each hook wired in home/.gemini/config/hooks.json references a real stowed script."""
-    hooks_file = REPO / "home" / ".gemini" / "config" / "hooks.json"
+    """Each hook wired in gemini_hooks.json references a real stowed script."""
+    hooks_file = REPO / "gemini_hooks.json"
     config = json5.loads(hooks_file.read_text())
     commands = [
         hook["command"]
@@ -278,10 +278,10 @@ def test_gemini_hooks_json_points_at_existing_scripts() -> None:
         for hook in entry.get("hooks", [])
         if isinstance(hook, dict) and hook.get("type") == "command"
     ]
-    assert commands, "expected hook commands wired in home/.gemini/config/hooks.json"
+    assert commands, "expected hook commands wired in gemini_hooks.json"
     for cmd in commands:
         matches = re.findall(r"(?:\$HOME|~)/([\w./-]+\.(?:sh|py))", cmd)
         assert matches, f"gemini hook command doesn't reference a home script: {cmd}"
         for rel in matches:
             path = REPO / "home" / rel
-            assert path.is_file(), f"gemini hooks.json references missing script: home/{rel}"
+            assert path.is_file(), f"gemini_hooks.json references missing script: home/{rel}"
