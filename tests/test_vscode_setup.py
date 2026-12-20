@@ -166,9 +166,16 @@ def test_vscode_settings_migrates_stale_homebrew_rg_to_mise_shim(
     overlay_path = _overlay_path(tmp_path)
     overlay_path.parent.mkdir(parents=True, exist_ok=True)
     overlay_path.write_text(json.dumps({_RIPGREP_KEY: stale_brew}), encoding="utf-8")
+    # Also seed the live settings.json with the stale Homebrew path (real existing-install state).
+    live_path = _output_path(tmp_path)
+    live_path.parent.mkdir(parents=True, exist_ok=True)
+    live_path.write_text(
+        json.dumps({"editor.fontSize": 13, _RIPGREP_KEY: stale_brew}),
+        encoding="utf-8",
+    )
     ctx, _out = _ctx()
 
     vscode_setup.write_vscode_settings(ctx)
 
     assert json.loads(overlay_path.read_text())[_RIPGREP_KEY] == shim
-    assert json.loads(_output_path(tmp_path).read_text())[_RIPGREP_KEY] == shim
+    assert json.loads(live_path.read_text())[_RIPGREP_KEY] == shim

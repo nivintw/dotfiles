@@ -203,7 +203,7 @@ def _manifest_version(data: dict[str, object]) -> str | None:
     return None
 
 
-def _extract_extra_paths(root: Path, pkg_root: Path, extras: object) -> set[Path]:
+def _extract_extra_paths(pkg_root: Path, extras: object) -> set[Path]:
     found: set[Path] = set()
     if not isinstance(extras, list):
         return found
@@ -211,7 +211,6 @@ def _extract_extra_paths(root: Path, pkg_root: Path, extras: object) -> set[Path
         extra_path = _as_dict(extra).get("path") if isinstance(extra, dict) else extra
         if isinstance(extra_path, str) and extra_path:
             found.add((pkg_root / extra_path).resolve())
-            found.add((root / extra_path).resolve())
     return found
 
 
@@ -229,11 +228,11 @@ def _version_carriers(root: Path, manifest: Path, config: Path | None) -> dict[P
     except json.JSONDecodeError:
         return carriers
     cfg = _as_dict(raw)
-    for path in _extract_extra_paths(root, root, cfg.get("extra-files")):
+    for path in _extract_extra_paths(root, cfg.get("extra-files")):
         carriers[path] = "."
     for pkg_key, pkg in _as_dict(cfg.get("packages")).items():
         pkg_root = root if pkg_key == "." else root / pkg_key
-        for path in _extract_extra_paths(root, pkg_root, _as_dict(pkg).get("extra-files")):
+        for path in _extract_extra_paths(pkg_root, _as_dict(pkg).get("extra-files")):
             carriers[path] = pkg_key
     return carriers
 

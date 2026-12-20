@@ -34,16 +34,17 @@ _LEGACY_BREW_RG_PATHS = frozenset(
 )
 
 
-def _prune_stale_brew_ripgrep(overlay_path: Path, live_rg: str) -> None:
-    """Drop an auto-seeded Homebrew ``rg`` path from the overlay once that binary is gone.
+def _prune_stale_brew_ripgrep(path: Path, live_rg: str) -> None:
+    """Drop an auto-seeded Homebrew ``rg`` path from a JSON settings file once that binary is gone.
 
-    Intentional custom overrides (paths outside standard Homebrew prefixes) and still-existing
-    Homebrew binaries are preserved untouched.
+    Applied to both the overlay and the live VS Code ``settings.json`` so ``generate_settings``
+    does not fold a deleted Homebrew path from the live file right back into the overlay.
+    Intentional custom overrides and still-existing Homebrew binaries are preserved untouched.
     """
-    if not overlay_path.is_file():
+    if not path.is_file():
         return
     try:
-        data = json.loads(commands.read_text_or_empty(overlay_path))
+        data = json.loads(commands.read_text_or_empty(path))
     except json.JSONDecodeError:
         return
     if not isinstance(data, dict):
@@ -56,7 +57,7 @@ def _prune_stale_brew_ripgrep(overlay_path: Path, live_rg: str) -> None:
         and not Path(recorded).exists()
     ):
         del data[_RIPGREP_KEY]
-        overlay_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def _ripgrep_overlay_addition(ctx: InstallContext) -> dict[str, JSONValue]:
@@ -80,16 +81,18 @@ def _ripgrep_overlay_addition(ctx: InstallContext) -> dict[str, JSONValue]:
 def write_vscode_settings(ctx: InstallContext) -> None:
     """Phase 19: generate VS Code's user settings.json from the baseline ⊕ machine-local overlay."""
     overlay_path = config_dir() / "vscode_settings.local.json"
+    output_path = Path.home() / "Library/Application Support/Code/User/settings.json"
     extra = _ripgrep_overlay_addition(ctx)
     live_rg = extra.get(_RIPGREP_KEY)
     if isinstance(live_rg, str):
         _prune_stale_brew_ripgrep(overlay_path, live_rg)
+        _prune_stale_brew_ripgrep(output_path, live_rg)
     generate_settings(
         ctx,
         SettingsSpec(
             baseline_path=DOTFILES / "vscode_settings.json",
             overlay_path=overlay_path,
-            output_path=Path.home() / "Library/Application Support/Code/User/settings.json",
+            output_path=output_path,
             label="VS Code settings",
         ),
         extra_overlay=extra,
