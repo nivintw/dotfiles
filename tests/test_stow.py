@@ -104,8 +104,9 @@ def test_managed_files_contains_expected_paths() -> None:
     """MANAGED_FILES is a two-element tuple with the expected $HOME-relative paths.
 
     VS Code's settings.json is deliberately absent: it's generated (vscode_setup.py), not
-    stowed, as of #40. mise/config.toml and .gemini/config/hooks.json are also absent so
-    pre-existing user configs surface an explicit stow conflict rather than being replaced.
+    stowed, as of #40. mise's config.toml is adopted into config.local.toml via
+    _migrate_mise_config (like ~/.gitconfig) rather than replaced via MANAGED_FILES, and
+    .gemini/config/hooks.json is absent so pre-existing user hooks surface a loud stow conflict.
     """
     assert stow.MANAGED_FILES == (
         ".config/atuin/config.toml",
@@ -560,6 +561,114 @@ def test_migrate_gitconfig_raises_system_exit_on_oserror(
     assert "adopt" in err_out.getvalue(), (
         f"expected err message about adoption; got: {err_out.getvalue()!r}"
     )
+
+
+# --- _migrate_mise_config --------------------------------------------------------------------
+
+
+def test_migrate_mise_config_emits_active_when_identical_to_baseline(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """A mise config.toml identical to the repo baseline is removed with an active message."""
+    dotfiles, home_dir = _setup_repo(tmp_path)
+    baseline_content = b'[settings]\npython.uv_venv_auto = "source"\n'
+
+    baseline = dotfiles / "home" / ".config" / "mise" / "config.toml"
+    baseline.parent.mkdir(parents=True)
+    baseline.write_bytes(baseline_content)
+
+    target = home_dir / ".config" / "mise" / "config.toml"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(baseline_content)
+
+    monkeypatch.setattr(stow, "DOTFILES", dotfiles)
+    monkeypatch.setenv("HOME", str(home_dir))
+    ctx, out = _ctx()
+
+    stow._migrate_mise_config(ctx)
+
+    assert not target.exists(), "identical mise config.toml should have been removed"
+    assert "removed" in out.getvalue()
+    assert ctx.ui.warnings == []
+
+
+def test_migrate_mise_config_warns_and_adopts_differing_file(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """A differing mise config.toml is backed up and migrated into config.local.toml."""
+    dotfiles, home_dir = _setup_repo(tmp_path)
+
+    baseline = dotfiles / "home" / ".config" / "mise" / "config.toml"
+    baseline.parent.mkdir(parents=True)
+    baseline.write_bytes(b'[tools]\njq = "1.8.2"\n')
+
+    target = home_dir / ".config" / "mise" / "config.toml"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b'[settings]\npython.uv_venv_auto = "source"\n')
+
+    monkeypatch.setattr(stow, "DOTFILES", dotfiles)
+    monkeypatch.setenv("HOME", str(home_dir))
+    ctx, _ = _ctx()
+
+    stow._migrate_mise_config(ctx)
+
+    backup = home_dir / ".config" / "mise" / "config.toml.pre-stow.bak"
+    overlay = home_dir / ".config" / "mise" / "config.local.toml"
+    assert not target.exists()
+    assert backup.is_file()
+    assert 'python.uv_venv_auto = "source"' in overlay.read_text(encoding="utf-8")
+    assert any("backed up" in w for w in ctx.ui.warnings)
+
+
+def test_migrate_mise_config_is_noop_when_absent_or_symlink(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Absent or symlinked mise config.toml is a silent no-op."""
+    dotfiles, home_dir = _setup_repo(tmp_path)
+    baseline = dotfiles / "home" / ".config" / "mise" / "config.toml"
+    baseline.parent.mkdir(parents=True)
+    baseline.write_bytes(b'[tools]\njq = "1.8.2"\n')
+
+    monkeypatch.setattr(stow, "DOTFILES", dotfiles)
+    monkeypatch.setenv("HOME", str(home_dir))
+    ctx, out = _ctx()
+
+    stow._migrate_mise_config(ctx)
+    assert out.getvalue() == ""
+    assert ctx.ui.warnings == []
+
+    target = home_dir / ".config" / "mise" / "config.toml"
+    target.parent.mkdir(parents=True)
+    target.symlink_to(baseline)
+    stow._migrate_mise_config(ctx)
+    assert target.is_symlink()
+    assert out.getvalue() == ""
+
+
+def test_migrate_mise_config_raises_system_exit_on_oserror(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """An OSError from mise_config_migrate triggers SystemExit(1) after an err message."""
+    dotfiles, home_dir = _setup_repo(tmp_path)
+
+    def _boom(*_args: object, **_kwargs: object) -> str:
+        msg = "overlay already has active settings"
+        raise OSError(msg)
+
+    monkeypatch.setattr(stow, "DOTFILES", dotfiles)
+    monkeypatch.setattr(stow, "mise_config_migrate", _boom)
+    monkeypatch.setenv("HOME", str(home_dir))
+    ctx, _, err_out = _ctx_err()
+
+    with pytest.raises(SystemExit) as exc_info:
+        stow._migrate_mise_config(ctx)
+
+    assert exc_info.value.code == 1
+    assert "adopt" in err_out.getvalue()
 
 
 # --- _stow_preflight_and_apply ---------------------------------------------------------------

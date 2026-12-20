@@ -22,6 +22,7 @@ import io
 import json
 import stat
 import subprocess
+import tomllib
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -55,12 +56,13 @@ def _make_op_executable(tmp_path: Path) -> Path:
 
 _SSH_CONFIG_MODE = 0o600  # required by ssh(1): group/world-readable includes are ignored
 
-_TEN_PATHS = [
+_OVERLAY_PATHS = [
     ".ssh/config.local",
     ".gitconfig_local",
     ".config/dotfiles/local.fish",
     ".config/dotfiles/local.zsh",
     ".config/dotfiles/Brewfile.local",
+    ".config/mise/config.local.toml",
     ".config/dotfiles/CLAUDE.local.md",
     ".config/dotfiles/claude_mcp.local.json",
     ".config/dotfiles/claude_settings.local.json",
@@ -97,11 +99,11 @@ def _git_config_fake(
 # --- file-creation tests -----------------------------------------------------------------------
 
 
-def test_seed_overlays_creates_all_ten_files_on_clean_home(
+def test_seed_overlays_creates_all_files_on_clean_home(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """A clean $HOME gets all ten overlay files, each with an active('created ...') message."""
+    """A clean $HOME gets every overlay file, each with an active('created ...') message."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(overlays, "_OP_SSH_SIGN", _make_op_executable(tmp_path))
     ctx, out = _ctx()
@@ -109,10 +111,25 @@ def test_seed_overlays_creates_all_ten_files_on_clean_home(
     overlays.seed_overlays(ctx)
 
     output = out.getvalue()
-    for rel in _TEN_PATHS:
+    for rel in _OVERLAY_PATHS:
         full = tmp_path / rel
         assert full.is_file(), f"missing: {full}"
         assert f"created {full}" in output, f"no 'created' message for {rel}"
+
+
+def test_seeded_mise_local_overlay_is_comment_only_valid_toml(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """The seeded ~/.config/mise/config.local.toml parses as empty valid TOML."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(overlays, "_OP_SSH_SIGN", _make_op_executable(tmp_path))
+    ctx, _ = _ctx()
+
+    overlays.seed_overlays(ctx)
+
+    content = (tmp_path / ".config" / "mise" / "config.local.toml").read_text(encoding="utf-8")
+    assert tomllib.loads(content) == {}
 
 
 def test_seeded_json_overlays_contain_empty_object(
@@ -145,7 +162,7 @@ def test_seeded_files_all_end_with_trailing_newline(
 
     overlays.seed_overlays(ctx)
 
-    for rel in _TEN_PATHS:
+    for rel in _OVERLAY_PATHS:
         content = (tmp_path / rel).read_text(encoding="utf-8")
         assert content.endswith("\n"), f"{rel} does not end with a newline"
 
