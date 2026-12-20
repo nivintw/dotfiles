@@ -39,12 +39,6 @@ excludes = [
   "home/.config/fish/fish_plugins",
   "docs/.nojekyll",
   "docs/assets/asciinema-player.*",
-  # llms.txt/llms-full.txt are markdown content wearing a .txt extension (the llms.txt spec
-  # mandates that exact filename) — a '#'-comment header would parse as a stray H1 ahead of
-  # the real one, breaking the spec's "first H1 is the project title" contract. Annotated in
-  # REUSE.toml instead (a different reason than **/*.md above, but the same mechanism).
-  "docs/llms.txt",
-  "docs/llms-full.txt",
   # GitHub's issue-form parser silently rejects a form whose YAML begins with a comment (it
   # falls back to a blank issue), so ISSUE_TEMPLATE/*.yml must start with the form keys and
   # can't carry an inline SPDX header — excluded here and licensed via REUSE.toml instead.

@@ -10,12 +10,11 @@ name: link-check
 
 on:
   pull_request:
-    # lychee only crawls Markdown (plus docs/llms*.txt, which is markdown-shaped content
-    # under a spec-mandated .txt extension), so a PR touching neither gains nothing from
-    # running it — and re-crawling every PR needlessly exposes them to third-party-uptime
-    # flakiness. `**/*.md` covers any subdirectory depth; `*.md` covers root-level files —
-    # together they match every Markdown file regardless of how the filter engine treats `**`.
-    paths: ['**/*.md', '*.md', 'docs/llms.txt', 'docs/llms-full.txt']
+    # lychee only crawls Markdown, so a PR touching no docs gains nothing from running it —
+    # and re-crawling every PR needlessly exposes them to third-party-uptime flakiness.
+    # `**/*.md` covers any subdirectory depth; `*.md` covers root-level files — together
+    # they match every Markdown file regardless of how the filter engine treats `**`.
+    paths: ['**/*.md', '*.md']
   workflow_dispatch:
 
 permissions:
@@ -37,12 +36,12 @@ jobs:
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           # --max-retries/--timeout keep a slow-but-valid host (a single transient TIMEOUT)
-          # from reddening the check. Excludes (see .config/lychee.toml for the hosts and why)
-          # are passed via --config so a consuming repo can add its own without editing this
-          # generated workflow; keeping ALL excludes in one source avoids lychee's CLI-vs-config
-          # merge ambiguity. (lychee excludes mailto: by default.) Scope to Markdown (+ the markdown-shaped
-          # llms.txt/llms-full.txt) so LICENSES/lockfiles aren't crawled.
-          args: "--no-progress --max-retries 5 --timeout 30 --config .config/lychee.toml '**/*.md' 'docs/llms.txt' 'docs/llms-full.txt'"
+          # from reddening the check. Excludes — this repo's own /compare/ URLs, the REUSE badge
+          # /info/ endpoint, plus any a consuming repo adds — live in .config/lychee.toml and are
+          # passed via --config; keeping ALL excludes in one source avoids lychee's CLI-vs-config
+          # merge ambiguity. (lychee excludes mailto: by default.) Scope to Markdown so
+          # LICENSES/lockfiles aren't crawled.
+          args: "--no-progress --max-retries 5 --timeout 30 --config .config/lychee.toml '**/*.md'"
           fail: true
         env:
           # Authenticated requests raise GitHub's rate limit, so github.com links don't flake.
