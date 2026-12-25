@@ -39,7 +39,7 @@ gh = "2.108.0"
 # (and hawkeye v6 matches .config/licenserc.toml until config + CI migrate to v7 together).
 gitleaks = "8.30.1"
 hadolint = "2.17.0"
-"github:korandoru/hawkeye" = "6.5.1"
+"github:korandoru/hawkeye" = "7.3.0"
 hyperfine = "2.0.0"
 osv-scanner = "2.8.1"
 prek = "0.6.2"
