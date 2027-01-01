@@ -14,7 +14,7 @@ python.uv_venv_auto = "source"
 node = "26.15.1"
 
 # --- Shell & navigation ----------------------------------------------------
-atuin = "18.29.0"
+atuin = "18.30.0"
 starship = "1.28.1"
 zoxide = "0.11.0"
 
@@ -30,7 +30,7 @@ ripgrep = "16.0.0"
 sd = "1.1.0"
 
 # --- Git & version control -------------------------------------------------
-delta = "0.26.1"
+delta = "0.26.3"
 difftastic = "0.72.0"
 gh = "2.108.0"
 
